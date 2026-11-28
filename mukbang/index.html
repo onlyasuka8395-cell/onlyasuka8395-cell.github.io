@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>냠냠 먹방</title>
-<!-- v2-fit -->
+<!-- v3-pick-stage-voice -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -71,8 +71,8 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
 .deco{position:absolute;pointer-events:none}
 #cele{left:0;top:0;width:1600px;height:900px;z-index:75;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 50% 45%,rgba(255,240,170,.55),rgba(255,190,220,.25) 60%,rgba(255,255,255,0))}
 #cele.show{opacity:1;pointer-events:auto}
-#bigstar{position:absolute;left:640px;top:70px;width:320px;height:320px;transform:scale(0)}
-#replay{position:absolute;left:660px;top:470px;width:280px;height:280px;background:linear-gradient(#ffb0cf,#ff7aa9);opacity:0;pointer-events:none;border-width:12px}
+#bigstar{position:absolute;left:680px;top:16px;width:240px;height:240px;transform:scale(0);z-index:3}
+#replay{position:absolute;left:680px;top:620px;width:240px;height:240px;background:linear-gradient(#ffb0cf,#ff7aa9);opacity:0;pointer-events:none;border-width:12px;z-index:4}
 #cele.show #replay{opacity:1;pointer-events:auto;animation:pulse 1.4s ease-in-out infinite}
 #fx{left:0;top:0;width:1600px;height:900px;z-index:60;pointer-events:none}
 .fxe{position:absolute;left:0;top:0;will-change:transform,opacity;pointer-events:none}
@@ -82,6 +82,38 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
 #load{position:fixed;inset:0;width:100%;height:100%;height:100dvh;z-index:300;background:#ffd9b8;display:flex;align-items:center;justify-content:center;transition:opacity .4s}
 #load div{width:110px;height:110px;border-radius:50%;border:14px solid #fff;border-top-color:#ff8fb5;animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+#swap,#mapbtn{left:20px;top:14px;width:84px;height:84px;background:linear-gradient(#ffd0e8,#ff9ec4);border-width:6px;z-index:90;opacity:0;pointer-events:none;transform:scale(.3);transition:opacity .3s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+#swap.show,#mapbtn.show{opacity:1;pointer-events:auto;transform:scale(1)}
+#mapbtn{top:110px;background:linear-gradient(#ffe08a,#ffc14a)}
+#mapbtn svg,#swap svg{width:70%;height:70%}
+#swap img{width:70%;height:70%;border-radius:50%;object-fit:cover;object-position:center 18%;pointer-events:none}
+#goal{left:420px;top:8px;width:760px;height:96px;z-index:72;display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;opacity:0;transition:opacity .35s}
+#goal.show{opacity:1}
+.gslot{width:78px;height:78px;border-radius:50%;background:rgba(255,255,255,.72);box-shadow:inset 0 0 0 5px #fff,0 4px 10px rgba(120,60,20,.22);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.gslot img{max-width:62px;max-height:62px;opacity:.28;filter:grayscale(.3)}
+.gslot.on{background:linear-gradient(#fff6c8,#ffe48a);box-shadow:inset 0 0 0 5px #fff,0 0 0 3px #ffd24a,0 4px 10px rgba(120,60,20,.22)}
+.gslot.on img{opacity:1;filter:none}
+.gslot .chk{position:absolute;right:2px;bottom:2px;width:22px;height:22px;border-radius:50%;background:#55c96a;display:none;align-items:center;justify-content:center;border:2px solid #fff}
+.gslot.on .chk{display:flex}
+#pick{left:0;top:0;width:1600px;height:900px;z-index:82;pointer-events:none;opacity:0;transition:opacity .35s}
+#pick.show{pointer-events:auto;opacity:1}
+#locks{left:0;top:0;width:1600px;height:900px;z-index:83;pointer-events:none}
+.lock-card{position:absolute;width:210px;height:230px;border-radius:40px;background:rgba(230,230,236,.88);box-shadow:0 10px 22px rgba(80,50,30,.2),inset 0 0 0 6px #fff;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer}
+.lock-card svg{width:120px;height:120px}
+.lock-badge{position:absolute;right:16px;top:16px;width:48px;height:48px;border-radius:50%;background:#7a7a88;border:4px solid #fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 8px rgba(0,0,0,.2)}
+#map{left:0;top:0;width:1600px;height:900px;z-index:81;pointer-events:none;opacity:0;transition:opacity .4s}
+#map.show{pointer-events:auto;opacity:1}
+#map-path{left:0;top:0;width:1600px;height:900px;z-index:1;pointer-events:none}
+#map-nodes{left:0;top:0;width:1600px;height:900px;z-index:2;pointer-events:none}
+.mnode{position:absolute;width:160px;height:160px;margin-left:-80px;margin-top:-80px;border-radius:50%;background:linear-gradient(#fff8ee,#ffe9c8);border:8px solid #fff;box-shadow:0 10px 0 rgba(0,0,0,.12),0 14px 24px rgba(120,60,20,.25);display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;transition:transform .15s}
+.mnode img{max-width:96px;max-height:96px;pointer-events:none}
+.mnode.lock{filter:grayscale(.7) brightness(.9);pointer-events:none}
+.mnode.cur{animation:pulse 1.4s ease-in-out infinite;box-shadow:0 10px 0 rgba(0,0,0,.12),0 0 0 8px rgba(255,210,70,.55),0 14px 24px rgba(120,60,20,.25)}
+.mnode .mstars{position:absolute;bottom:-28px;left:50%;transform:translateX(-50%);display:flex;gap:4px;pointer-events:none}
+.mnode .mstars svg{width:28px;height:28px}
+#playmap{display:none}
+
 </style>
 </head>
 <body>
@@ -102,6 +134,26 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
     <svg id="bigstar" viewBox="0 0 24 24"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe45c"/><stop offset="1" stop-color="#ffb100"/></linearGradient></defs><path d="M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 17.6 5.6 21.2 7 14l-5.3-5 7.2-.9z" fill="url(#gg)" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/></svg>
     <div id="replay" class="btn"><svg viewBox="0 0 48 48"><path d="M38 24a14 14 0 1 1-5-10.7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M40 6v11H29z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>
   </div>
+
+  <div id="swap" class="btn" title=""></div>
+  <div id="mapbtn" class="btn"><svg viewBox="0 0 48 48"><circle cx="10" cy="34" r="5" fill="#fff"/><circle cx="24" cy="16" r="5" fill="#fff"/><circle cx="38" cy="30" r="5" fill="#fff"/><path d="M14 31l8-12 11 11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+  <div id="goal"></div>
+  <div id="pick">
+    <div class="pick-hit" data-who="saeromi" style="left:20px;top:20px;width:760px;height:650px"></div>
+    <div class="pick-hit" data-who="daumi" style="left:820px;top:20px;width:760px;height:650px"></div>
+    <div id="locks">
+      <div class="lock-card" data-lock="dino" style="left:430px;top:668px">
+        <svg viewBox="0 0 64 64"><ellipse cx="32" cy="48" rx="18" ry="8" fill="#c5c5d0"/><path d="M14 40c2-14 10-24 18-24s16 10 18 24" fill="#d2d2dc"/><circle cx="24" cy="30" r="3" fill="#888"/><circle cx="40" cy="30" r="3" fill="#888"/><path d="M8 36c8-2 10 6 4 10M56 36c-8-2-10 6-4 10" fill="#d2d2dc"/><path d="M30 14l-4-8 8 4 8-6-2 10" fill="#d2d2dc"/></svg>
+        <div class="lock-badge"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="11" width="12" height="9" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      </div>
+      <div class="lock-card" data-lock="cat" style="left:960px;top:668px">
+        <svg viewBox="0 0 64 64"><ellipse cx="32" cy="50" rx="16" ry="7" fill="#c5c5d0"/><circle cx="32" cy="34" r="16" fill="#d2d2dc"/><path d="M16 28l4-14 8 10M48 28l-4-14-8 10" fill="#d2d2dc"/><circle cx="26" cy="32" r="2.6" fill="#888"/><circle cx="38" cy="32" r="2.6" fill="#888"/><path d="M32 36v4M28 42c2 2 6 2 8 0" fill="none" stroke="#888" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <div class="lock-badge"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="6" y="11" width="12" height="9" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+      </div>
+    </div>
+  </div>
+  <div id="map"><svg id="map-path" viewBox="0 0 1600 900"></svg><div id="map-nodes"></div></div>
+
   <div id="snd" class="btn"><svg viewBox="0 0 48 48"><path d="M8 18h9l11-9v30l-11-9H8z" fill="#fff"/><path id="sw" d="M33 17c3 4 3 10 0 14M38 12c6 7 6 17 0 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path id="sx" d="M33 18l12 12M45 18L33 30" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" style="display:none"/></svg></div>
 </div>
 <div id="rotate"><svg viewBox="0 0 220 110"><rect x="14" y="12" width="34" height="86" rx="8" fill="#fff" stroke="#ff7aa9" stroke-width="5"/><circle cx="31" cy="88" r="3" fill="#ff7aa9"/><path d="M66 34c18-14 44-14 62 0" fill="none" stroke="#ffb100" stroke-width="7" stroke-linecap="round"/><path d="M134 24l1 22-21-6z" fill="#ffb100" stroke="#ffb100" stroke-width="3" stroke-linejoin="round" transform="translate(-8 4) rotate(8 130 36)"/><rect x="132" y="28" width="78" height="54" rx="9" fill="#fff" stroke="#ff7aa9" stroke-width="5"/><circle cx="200" cy="55" r="3" fill="#ff7aa9"/><path d="M158 42l22 13-22 13z" fill="#55c96a" stroke="#55c96a" stroke-width="3" stroke-linejoin="round"/></svg></div>

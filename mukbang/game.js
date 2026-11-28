@@ -11,18 +11,18 @@ function anim(dur,fn,ez=ease.out){return new Promise(res=>{const t0=performance.
 
 /* ---------- 음식 목록 (기획서 순서) ---------- */
 const KINDCOL={한식:'#ffd6cc',양식:'#ffe3b8',간식:'#fff1a8',디저트:'#ffd0e8',과일:'#d4f0b8',채소:'#bfebd3',음료:'#cfe6ff'};
-const F=(id,kind,snd,extra={})=>Object.assign({id,kind,snd,plate:false},extra);
+const F=(id,kind,snd,extra={})=>Object.assign({id,kind,snd,plate:false,emo:'yum'},extra);
 const FOODS=[
- F('kimbap','한식','chewy',{plate:true}),F('tteokbokki','한식','slurp',{react:'spicy'}),F('fried_chicken','한식','crisp',{plate:true}),
+ F('kimbap','한식','chewy',{plate:true}),F('tteokbokki','한식','slurp',{react:'spicy',emo:'spicy',colorTag:'red'}),F('fried_chicken','한식','crisp',{plate:true}),
  F('bibimbap','한식','chewy'),F('ramen','한식','slurp'),
  F('pizza','양식','chewy',{plate:true}),F('hamburger','양식','soft',{plate:true}),F('spaghetti','양식','slurp'),F('hotdog','양식','soft',{plate:true}),
- F('french_fries','간식','crisp'),F('popcorn','간식','crisp'),F('snack_cookies','간식','crisp',{plate:true}),
- F('ice_cream','디저트','melt',{react:'cold'}),F('strawberry_cake','디저트','soft',{plate:true}),F('donut','디저트','soft',{plate:true}),
- F('macaron','디저트','crisp',{plate:true}),F('pudding','디저트','melt'),
- F('watermelon','과일','crunch',{plate:true}),F('banana','과일','melt',{plate:true}),F('strawberry','과일','crunch',{plate:true}),
- F('orange','과일','juicy',{plate:true}),F('grapes','과일','tok',{plate:true}),
- F('carrot','채소','crunch',{plate:true}),F('broccoli','채소','crunch',{plate:true}),F('tomato','채소','juicy',{plate:true}),F('cucumber','채소','crunch',{plate:true}),
- F('milk','음료','gulp'),F('orange_juice','음료','gulp'),F('strawberry_milk','음료','gulp'),F('choco_milk','음료','gulp')];
+ F('french_fries','간식','crisp'),F('popcorn','간식','crisp'),F('snack_cookies','간식','crisp',{plate:true,emo:'sweet'}),
+ F('ice_cream','디저트','melt',{react:'cold',emo:'cold'}),F('strawberry_cake','디저트','soft',{plate:true,emo:'sweet',colorTag:'red'}),F('donut','디저트','soft',{plate:true,emo:'sweet'}),
+ F('macaron','디저트','crisp',{plate:true,emo:'sweet'}),F('pudding','디저트','melt',{emo:'sweet'}),
+ F('watermelon','과일','crunch',{plate:true,emo:'sweet',colorTag:'red'}),F('banana','과일','melt',{plate:true,emo:'sweet'}),F('strawberry','과일','crunch',{plate:true,emo:'sweet',colorTag:'red'}),
+ F('orange','과일','juicy',{plate:true,emo:'sour'}),F('grapes','과일','tok',{plate:true,emo:'sweet'}),
+ F('carrot','채소','crunch',{plate:true}),F('broccoli','채소','crunch',{plate:true}),F('tomato','채소','juicy',{plate:true,emo:'sour',colorTag:'red'}),F('cucumber','채소','crunch',{plate:true}),
+ F('milk','음료','gulp'),F('orange_juice','음료','gulp',{emo:'sour'}),F('strawberry_milk','음료','gulp',{emo:'sweet',colorTag:'red'}),F('choco_milk','음료','gulp',{emo:'sweet'})];
 const FOOD=Object.fromEntries(FOODS.map(f=>[f.id,f]));
 const FRAMES=['base','open','chew1','chew2','yummy','full','spicy','cold'];
 const MOUTH={saeromi:[360.7,492.9],daumi:[359.8,489.9]};
@@ -31,8 +31,44 @@ const MAXFOOD=9, STARS=5, FOODBOX=150;
 /* 식탁 위 자리: 뒷줄 5, 앞줄 4 (중앙부터 채움) */
 const SLOTS=[[330,722],[565,722],[800,722],[1035,722],[1270,722],[440,852],[680,852],[920,852],[1160,852]];
 const SLOT_ORDER=[2,5,3,6,1,7,4,8,0];
-const LAYOUT={feed:{saeromi:{cx:300,s:.78,b:652},daumi:{cx:1300,s:.78,b:652}},
-              setup:{saeromi:{cx:235,s:.62,b:643},daumi:{cx:1365,s:.62,b:643}}};
+const LAYOUT={
+  start:{saeromi:{cx:300,s:.78,b:652},daumi:{cx:1300,s:.78,b:652}},
+  pick:{saeromi:{cx:400,s:.90,b:705},daumi:{cx:1200,s:.90,b:705}},
+  setup:{solo:{cx:430,s:.80,b:668}},
+  feed:{solo:{cx:800,s:.86,b:688}}
+};
+let chosen=null; // 'saeromi' | 'daumi'
+const FAV={saeromi:['strawberry_cake','donut','strawberry','macaron'],
+           daumi:['hamburger','pizza','fried_chicken','hotdog']};
+const RED=new Set(['tteokbokki','strawberry','tomato','strawberry_cake','strawberry_milk','watermelon','apple','cherry']);
+/* 스테이지: 글자 없이 그림+칸. 실패·타이머 없음. */
+const STAGES=[
+  {unlock:['banana','milk','strawberry','donut','hamburger','watermelon','orange_juice','carrot'], goal:{type:'any',n:3}},
+  {unlock:['orange','grapes','ice_cream','hotdog','kimbap','snack_cookies'], goal:{type:'list',ids:['banana','milk','strawberry']}},
+  {unlock:['tomato','strawberry_cake','strawberry_milk','tteokbokki','pizza'], goal:{type:'color',n:3,tag:'red'}},
+  {unlock:['fried_chicken','popcorn','french_fries','pudding','cucumber','macaron'], goal:{type:'any',n:5}},
+  {unlock:['choco_milk','bibimbap','ramen'], goal:{type:'fav',n:2}},
+  {unlock:['spaghetti','broccoli','pizza'], goal:{type:'react',ids:['tteokbokki','ice_cream'],n:1}},
+  {unlock:['tomato','cucumber','broccoli','carrot'], goal:{type:'kind',kind:'채소',n:3}},
+  {unlock:['pizza','hamburger','donut','ice_cream','fried_chicken','pudding'], goal:{type:'any',n:5}}
+];
+const SAVEKEY='mukbang-save-v3';
+let unlockedStage=0, stageStars=Array(STAGES.length).fill(0), stageIdx=0, goalFill=[], yumSinceVoice=99;
+function loadSave(){
+  try{const d=JSON.parse(localStorage.getItem(SAVEKEY)||'{}');
+    if(d.chosen==='saeromi'||d.chosen==='daumi') chosen=d.chosen;
+    if(typeof d.unlockedStage==='number') unlockedStage=Math.max(0,Math.min(STAGES.length-1,d.unlockedStage));
+    if(Array.isArray(d.stageStars)) stageStars=STAGES.map((_,i)=>d.stageStars[i]|0);
+  }catch(e){}
+}
+function saveSave(){
+  try{localStorage.setItem(SAVEKEY,JSON.stringify({chosen,unlockedStage,stageStars}));}catch(e){}
+}
+function unlockedFoods(){
+  const set=new Set();
+  for(let i=0;i<=Math.max(unlockedStage,stageIdx);i++) (STAGES[i].unlock||[]).forEach(id=>set.add(id));
+  return set;
+}
 
 /* ---------- 화면 크기 맞춤 (16:9 무대 1600×900 = 1920×1080과 같은 비율) ---------- */
 const SW=1600, SH=900, MAX_CAMX=200; // 4:3까지는 높이 꽉 채움, 옆은 장식만 조금 잘리고 아이들·버튼은 안쪽으로 옮김
@@ -52,11 +88,21 @@ function applyHUD(){
   $('#snd').style.left=(SW-p-84-14)+'px';
   $('#go').style.left=(SW-p-140-15)+'px';
   $('#back').style.left=(p+20)+'px';
+  if($('#swap')) $('#swap').style.left=(p+20)+'px';
+  if($('#mapbtn')){ $('#mapbtn').style.left=(p+114)+'px'; $('#mapbtn').style.top='14px'; }
   if(!layoutReady) return;
-  const mode=(typeof screen==='string'&&screen==='setup')?'setup':'feed';
-  placeChars(mode,false);
-  $('#starsL').style.left=(LAYOUT.feed.saeromi.cx+p-95)+'px';
-  $('#starsR').style.left=(LAYOUT.feed.daumi.cx-p-95)+'px';
+  if($('#goal')){
+    if(screen==='setup'){ $('#goal').style.left='150px'; $('#goal').style.width='560px'; }
+    else { $('#goal').style.left='420px'; $('#goal').style.width='760px'; }
+  }
+  if(screen==='setup'||screen==='feed'){
+    placeChars(screen,false);
+    const pan=$('#panel');
+    if(pan){ pan.style.left='800px'; pan.style.width='580px'; pan.style.top='30px'; pan.style.height='540px'; }
+  } else if(screen==='pick'||screen==='start'||screen==='map'){
+    if(screen==='pick') placeChars('pick',false);
+    if(screen==='start') placeChars('start',false);
+  }
 }
 function fit(){
   try{window.scrollTo(0,0);}catch(e){}
@@ -117,7 +163,7 @@ function audioInit(){
 }
 const S=new Proxy({}, {get:(_,k)=>(...a)=>{ if(sfx&&sfx[k]) try{sfx[k](...a);}catch(e){} }});
 addEventListener('pointerdown',audioInit,{capture:true});
-$('#snd').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();muted=!muted; if(master)master.gain.value=muted?0:1.5;
+$('#snd').addEventListener('pointerdown',e=>{e.stopPropagation();audioInit();muted=!muted; if(master)master.gain.value=muted?0:1.5; if(muted&&voiceNow){try{voiceNow.pause();}catch(err){}}
   $('#sw').style.display=muted?'none':''; $('#sx').style.display=muted?'':'none'; if(!muted)S.tap();});
 
 /* ---------- 이미지 불러오기 ---------- */
@@ -139,7 +185,7 @@ function makeChar(key){
   const el=document.createElement('div'); el.className='ch'; $('#chars').appendChild(el);
   const imgs={}; FRAMES.forEach(f=>{const i=document.createElement('img'); i.src=`img/c/${key}_${f}.webp`; i.alt=''; el.appendChild(i); imgs[f]=i;});
   imgs.base.classList.add('on');
-  const L=LAYOUT.feed[key];
+  const L=LAYOUT.start[key];
   const c={key,el,imgs,frame:'base',cx:L.cx,s:L.s,b:L.b,tcx:L.cx,ts:L.s,tb:L.b,q:0,qv:0,lean:0,tlean:0,shake:0,rot:0,rotv:0,
     busy:false,fed:0,full:false,happy:0,phase:Math.random()*6,hold:null,lock:false,x:0,y:0};
   chars[key]=c; return c;
@@ -166,10 +212,22 @@ function tick(now){
 }
 function squash(c,amt=1){c.qv+=2.3*amt; c.rotv+=(Math.random()<.5?-1:1)*.6*amt;}
 function placeChars(mode,snap){
-  for(const k in chars){
-    const L=LAYOUT[mode][k],c=chars[k];
-    const cx=L.cx+(k==='saeromi'?CAMX:-CAMX);
-    c.tcx=cx;c.ts=L.s;c.tb=L.b; if(snap){c.cx=cx;c.s=L.s;c.b=L.b;}
+  if(mode==='start'||mode==='pick'){
+    for(const k of ['saeromi','daumi']){
+      const L=LAYOUT[mode][k],c=chars[k]; if(!c||!L) continue;
+      c.el.style.display='block';
+      c.tcx=L.cx;c.ts=L.s;c.tb=L.b; if(snap){c.cx=L.cx;c.s=L.s;c.b=L.b;}
+    }
+    return;
+  }
+  const L=LAYOUT[mode]&&LAYOUT[mode].solo;
+  for(const k of ['saeromi','daumi']){
+    const c=chars[k]; if(!c) continue;
+    if(!chosen||k!==chosen){ c.el.style.display='none'; continue; }
+    c.el.style.display='block';
+    let cx=L.cx, sc=L.s, b=L.b;
+    if(mode==='setup'){ const half=360*sc; cx=Math.max(L.cx, CAMX+half+28); cx=Math.min(cx, 720-half); }
+    c.tcx=cx;c.ts=sc;c.tb=b; if(snap){c.cx=cx;c.s=sc;c.b=b;}
   }
 }
 
@@ -177,9 +235,7 @@ function placeChars(mode,snap){
 const starPath='M12 1.5l3.1 6.6 7.2.9-5.3 5 1.4 7.2L12 17.6 5.6 21.2 7 14l-5.3-5 7.2-.9z';
 function starSvg(fill){return `<path d="${starPath}" fill="${fill?'#ffc928':'rgba(255,255,255,.55)'}" stroke="${fill?'#fff':'#e6c9a8'}" stroke-width="1.4" stroke-linejoin="round"/>`;}
 function buildStars(){
-  [['saeromi','#starsL'],['daumi','#starsR']].forEach(([k,sel])=>{const box=$(sel); box.innerHTML='';
-    for(let i=0;i<STARS;i++){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.style.left=(i*38)+'px'; s.innerHTML=starSvg(false); box.appendChild(s);}
-    box.style.left=(LAYOUT.feed[k].cx+(k==='saeromi'?CAMX:-CAMX)-95)+'px';});
+  ['#starsL','#starsR'].forEach(sel=>{const box=$(sel); if(!box) return; box.innerHTML=''; box.style.opacity=0;});
 }
 function fillStar(c){
   const box=$(c.key==='saeromi'?'#starsL':'#starsR'); const s=box.children[c.fed-1]; if(!s) return;
@@ -285,10 +341,12 @@ function refreshTiles(){
 }
 
 /* ---------- 먹이기 ---------- */
-function nearestChar(x,y,pref){
-  let best=null,bd=1e9; for(const k in chars){const c=chars[k]; const [mx,my]=mouth(c); let d=Math.hypot(x-mx,y-my); if(c.full) d+=80; if(d<bd){bd=d;best=c;}} return [best,bd];
+function activeChar(){return (chosen&&chars[chosen])?chars[chosen]:chars.saeromi;}
+function nearestChar(x,y){
+  const c=activeChar(); if(!c||c.el.style.display==='none') return [null,1e9];
+  const [mx,my]=mouth(c); let d=Math.hypot(x-mx,y-my); return [c,d];
 }
-function charAtX(x){return Math.abs(x-chars.saeromi.cx)<Math.abs(x-chars.daumi.cx)?chars.saeromi:chars.daumi;}
+function charAtX(x){return activeChar();}
 function hold(c,f,ms){ // 표정을 잠깐 유지
   c.hold={f}; setFrame(c,f); return wait(ms);
 }
@@ -318,24 +376,30 @@ async function feed(it,c){
     if(i===1 && last){ if(it.pl){ const pl=it.pl; anim(500,(e)=>{putPlate(it,1-e,1-e*.3)},ease.in);} }
     await wait(i===0?190:160);
   }
-  S.gulp(); c.tlean=0; squash(c,1.5); await wait(260);
-  const react=it.def.react||'yum';
-  if(react==='spicy'){
-    setFrame(c,'spicy'); S.spicy(); c.shake=1; const dir=c.key==='saeromi'?1:-1; flame(mx+dir*20,my,dir); floaters(mx,my-120,'drop','#7fd0ff'.split(),4,60,60,900,[20,30]);
-    await wait(1500);
-  }else if(react==='cold'){
-    setFrame(c,'cold'); S.brr(); c.shake=1.6; snow(mx,my); await wait(1400);
+  S.gulp(); c.tlean=0; squash(c,1.5); await wait(200);
+  const fav=(FAV[c.key]||[]).includes(it.id);
+  const emo=it.def.react||it.def.emo||'yum';
+  if(emo==='spicy'){
+    setFrame(c,'spicy'); S.spicy(); c.shake=1; const dir=c.key==='saeromi'?1:-1; flame(mx+dir*20,my,dir);
+    speak(c.key,'spicy',true); await wait(1400);
+  }else if(emo==='cold'){
+    setFrame(c,'cold'); S.brr(); c.shake=1.6; snow(mx,my);
+    speak(c.key,'cold',true); await wait(1300);
   }else{
-    setFrame(c,'yummy'); S.yum(); c.happy=.55; squash(c,1.2); floaters(mx,my-110,'heart',['#ff6f9d','#ffa0c0','#ff8fb5'],6,110,170,1200,[40,64]);
-    await wait(720); c.happy=0;
+    setFrame(c,'yummy'); S.yum(); c.happy=fav?0.8:0.55; squash(c,fav?1.8:1.2);
+    const hearts=fav?10:6; floaters(mx,my-110,'heart',['#ff6f9d','#ffa0c0','#ff8fb5'],hearts,fav?160:110,fav?220:170,1200,[40,64]);
+    if(fav) floaters(mx,my-160,'star',['#ffe45c','#fff'],6,120,180,1000,[24,40]);
+    const always=(emo==='sour'||emo==='sweet'||fav);
+    speak(c.key, fav?'sweet':emo, always);
+    await wait(fav?900:700); c.happy=0;
   }
-  c.fed++; fillStar(c);
-  let celebrate=false;
-  if(c.fed>=STARS){ c.full=true; celebrate=true; setFrame(c,'full'); S.burp(); c.shake=.8; squash(c,2); floaters(c.cx,c.b-380,'star',['#ffd93b','#fff'],10,160,170,1100); await wait(900);} 
+  c.fed++;
+  const cleared=last?noteEaten(it):false;
+  if(c.fed>=STARS){ setFrame(c,'full'); S.burp(); speak(c.key,'full',true); c.shake=.8; squash(c,2); floaters(c.cx,c.b-380,'star',['#ffd93b','#fff'],8,160,170,1100); await wait(800); c.fed=0; }
   else setFrame(c,'base');
   c.tlean=0; c._opened=false; c.busy=false;
   if(last){ removeItem(it); } else { it.busy=false; }
-  if(celebrate){ celebrateNow(); return; }
+  if(cleared){ await celebrateNow(); return; }
   if(items.length===0 && screen==='feed'){ await wait(500); if(items.length===0&&screen==='feed') goSetup(); }
 }
 async function goHome(it){
@@ -374,7 +438,8 @@ foodsL.addEventListener('pointerup',endDrag); foodsL.addEventListener('pointerca
 /* 캐릭터 누르면 까르르 */
 $('#chars').addEventListener('pointerdown',e=>{
   const el=e.target.closest('.ch'); if(!el) return; const c=Object.values(chars).find(c=>c.el===el);
-  if(!c||c.busy||c.lock) return; if(screen==='setup' || screen==='feed' || screen==='start') giggle(c);
+  if(!c||c.busy||c.lock) return; if(screen==='setup' || screen==='feed') giggle(c);
+  if(screen==='pick') selectChar(c.key);
 });
 async function giggle(c){
   if(c.busy) return; c.busy=true; setFrame(c,'yummy'); S.giggle(); squash(c,1.8); c.happy=.5;
@@ -385,7 +450,9 @@ async function giggle(c){
 /* ---------- 식탁 차리기 패널 ---------- */
 async function buildPanel(){
   const grid=$('#grid'); grid.innerHTML='';
+  const allow=unlockedFoods();
   for(const f of FOODS){
+    if(allow.size && !allow.has(f.id)) continue;
     const t=document.createElement('div'); t.className='tile'; t.dataset.id=f.id; t.style.background=KINDCOL[f.kind];
     const im=new Image(); im.src=`img/f/${f.id}.webp`; im.alt=''; t.appendChild(im);
     const d=document.createElement('div'); d.className='dot'; t.appendChild(d); grid.appendChild(t);
@@ -404,19 +471,25 @@ foodsL.addEventListener('pointerup',e=>{ if(screen!=='setup') return; const el=e
 /* ---------- 화면 전환 ---------- */
 function show(id,on){ $(id).classList.toggle('show',on); }
 function goSetup(){
-  $('#scroll').scrollTop=0; screen='setup'; placeChars('setup'); $('#panel').classList.remove('hide'); show('#back',false); refreshTiles();
-  ['#starsL','#starsR'].forEach(s=>$(s).style.opacity=0); show('#cele',false); S.pop();
-  Object.values(chars).forEach(c=>{if(!c.busy){setFrame(c,c.full?'full':'base');c.tlean=0;}});
+  $('#scroll').scrollTop=0; screen='setup'; placeChars('setup',true); applyHUD();
+  $('#panel').classList.remove('hide'); show('#back',false); show('#go',false); refreshTiles();
+  ['#starsL','#starsR'].forEach(s=>$(s).style.opacity=0);
+  show('#cele',false); show('#pick',false); show('#map',false);
+  show('#swap',true); show('#mapbtn',true); $('#goal').classList.add('show');
+  S.pop();
+  Object.values(chars).forEach(c=>{if(!c.busy){setFrame(c,'base');c.tlean=0;c.full=false;}});
 }
 function goFeed(){
-  if(!items.length) return; screen='feed'; placeChars('feed'); $('#panel').classList.add('hide'); show('#go',false); show('#back',true);
-  ['#starsL','#starsR'].forEach(s=>$(s).style.opacity=1); S.tap();
+  if(!items.length) return; screen='feed'; placeChars('feed',false); applyHUD();
+  $('#panel').classList.add('hide'); show('#go',false); show('#back',true);
+  show('#swap',true); show('#mapbtn',true); $('#goal').classList.add('show');
+  S.tap();
 }
 async function celebrateNow(){
   screen='cele'; Object.values(chars).forEach(c=>{c.lock=true;}); 
   await wait(200);
-  Object.values(chars).forEach(c=>{setFrame(c,c.full?'full':'yummy'); c.happy=1; squash(c,2);});
-  show('#cele',true); S.cheer(); confetti(); 
+  const c=activeChar(); if(c){setFrame(c,'yummy'); c.happy=1; squash(c,2);}
+  show('#cele',true); $('#goal').classList.remove('show'); S.cheer(); speak(chosen||'saeromi','yum',true); confetti(); 
   $('#bigstar').animate([{transform:'scale(0) rotate(-180deg)'},{transform:'scale(1.25) rotate(12deg)'},{transform:'scale(1) rotate(0)'}],{duration:900,fill:'forwards',easing:'cubic-bezier(.3,1.4,.5,1)'});
   setTimeout(()=>{ $('#bigstar').animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.08) rotate(-4deg)'},{transform:'scale(1) rotate(0)'}],{duration:1200,iterations:Infinity}); },900);
   let n=0; const iv=setInterval(()=>{ if(screen!=='cele'){clearInterval(iv);return;} confetti(16); S.sparkle(); if(++n>3)clearInterval(iv); },1700);
@@ -427,12 +500,181 @@ async function replay(){
   $('#bigstar').getAnimations().forEach(a=>a.cancel()); $('#bigstar').style.transform='scale(0)';
   while(items.length) removeItem(items[0]);
   Object.values(chars).forEach(c=>{c.fed=0;c.full=false;c.lock=false;c.busy=false;c.happy=0;setFrame(c,'base');});
-  resetStars(); goSetup();
+  goMap();
 }
 $('#replay').addEventListener('pointerup',replay);
 $('#go').addEventListener('pointerup',goFeed);
 $('#back').addEventListener('pointerup',()=>{ if(screen==='feed') goSetup(); });
-$('#play').addEventListener('pointerup',async()=>{ if(screen!=='start') return; tryFullscreen(); S.pop(); $('#start').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}); await wait(150); startDecoStop(); goSetup(); setTimeout(()=>{$('#start').style.display='none';},400); });
+$('#play').addEventListener('pointerup',async()=>{ if(screen!=='start') return; tryFullscreen(); S.pop(); $('#start').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}); await wait(150); startDecoStop(); goPick(); setTimeout(()=>{$('#start').style.display='none';},400); });
+
+
+/* ---------- 목소리 (미리 만든 mp3, 오프라인) ---------- */
+const VKEYS={yum:['yum1','yum2','yum3'],spicy:['spicy1','spicy2'],cold:['cold1','cold2'],full:['full1','full2'],sour:['sour1','sour2'],sweet:['sweet1','sweet2'],pick:['pick']};
+const voiceBuf={}; let voiceNow=null, voiceTok=0;
+function voiceSrc(who,key){return `snd/v/${who}_${key}.mp3`;}
+function preloadVoices(){
+  for(const who of ['saeromi','daumi']) for(const arr of Object.values(VKEYS)) for(const k of arr){
+    const a=new Audio(); a.preload='auto'; a.src=voiceSrc(who,k); voiceBuf[who+'_'+k]=a;
+  }
+}
+function speak(who,kind,force){
+  if(muted||!who) return;
+  if(kind==='yum'||!kind){
+    yumSinceVoice++;
+    if(!force && yumSinceVoice<2) return; // 2~3입마다
+    yumSinceVoice=0; kind='yum';
+  } else {
+    yumSinceVoice=0;
+  }
+  const pool=VKEYS[kind]||VKEYS.yum;
+  const key=pool[(Math.random()*pool.length)|0];
+  const id=who+'_'+key;
+  const a=voiceBuf[id]; if(!a) return;
+  if(voiceNow && !voiceNow.paused && !voiceNow.ended){
+    if(!force) return; // 재생 중이면 일반 대사는 건너뜀
+    try{voiceNow.pause();}catch(e){}
+  }
+  try{a.currentTime=0;}catch(e){}
+  a.volume=0.88; voiceNow=a; a.play().catch(()=>{});
+}
+
+/* ---------- 스테이지 / 목표 / 지도 ---------- */
+function goalSlots(st){
+  const g=st.goal;
+  if(g.type==='any'||g.type==='color'||g.type==='kind'||g.type==='fav'||g.type==='react') return Array(g.n).fill(null);
+  if(g.type==='list') return g.ids.map(id=>id);
+  return [null,null,null];
+}
+function renderGoal(){
+  const box=$('#goal'); if(!box) return;
+  box.innerHTML='';
+  const st=STAGES[stageIdx]; const slots=goalSlots(st);
+  slots.forEach((id,i)=>{
+    const d=document.createElement('div'); d.className='gslot'+(goalFill[i]?' on':'');
+    const im=new Image();
+    let src='img/f/star';
+    let show=false;
+    if(goalFill[i]&&goalFill[i].id){ im.src=`img/f/${goalFill[i].id}.webp`; show=true; }
+    else if(id){ im.src=`img/f/${id}.webp`; show=true; }
+    else if(st.goal.type==='color'){ im.src='img/f/strawberry.webp'; show=true; }
+    else if(st.goal.type==='kind'){ im.src='img/f/carrot.webp'; show=true; }
+    else if(st.goal.type==='fav'){ const ids=FAV[chosen]||FAV.saeromi; im.src=`img/f/${ids[i%ids.length]}.webp`; show=true; }
+    else if(st.goal.type==='react'){ im.src='img/f/'+(i%2?'ice_cream':'tteokbokki')+'.webp'; show=true; }
+    if(show) d.appendChild(im);
+    const chk=document.createElement('div'); chk.className='chk'; chk.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    d.appendChild(chk);
+    box.appendChild(d);
+  });
+}
+function matchesGoal(it,slotId,g){
+  if(g.type==='any') return true;
+  if(g.type==='list') return it.id===slotId;
+  if(g.type==='color') return !!(it.def.colorTag==='red'||RED.has(it.id));
+  if(g.type==='kind') return it.def.kind===g.kind;
+  if(g.type==='fav') return (FAV[chosen]||[]).includes(it.id);
+  if(g.type==='react') return (g.ids||[]).includes(it.id);
+  return false;
+}
+function noteEaten(it){
+  const st=STAGES[stageIdx], g=st.goal, slots=goalSlots(st);
+  if(!goalFill.length) goalFill=slots.map(()=>null);
+  // fill first matching empty slot
+  for(let i=0;i<slots.length;i++){
+    if(goalFill[i]) continue;
+    if(matchesGoal(it,slots[i],g)){ goalFill[i]={id:it.id}; break; }
+  }
+  renderGoal();
+  const done=goalFill.every(Boolean);
+  if(done){
+    const stars=3;
+    stageStars[stageIdx]=Math.max(stageStars[stageIdx],stars);
+    if(unlockedStage<stageIdx+1 && stageIdx+1<STAGES.length) unlockedStage=stageIdx+1;
+    saveSave();
+  }
+  return done;
+}
+
+function goPick(){
+  screen='pick';
+  $('#panel').classList.add('hide'); show('#back',false); show('#go',false); show('#cele',false); show('#map',false);
+  show('#swap',false); show('#mapbtn',false); $('#goal').classList.remove('show');
+  show('#pick',true);
+  placeChars('pick',true); applyHUD();
+  Object.values(chars).forEach(c=>{c.el.style.display='block'; setFrame(c,'base'); c.tlean=0; c.lock=false; c.busy=false;});
+}
+let picking=false;
+async function selectChar(key){
+  if(screen!=='pick'||picking) return;
+  picking=true; chosen=key; saveSave();
+  const c=chars[key]; setFrame(c,'yummy'); S.giggle(); speak(key,'pick',true); squash(c,2); c.happy=1;
+  floaters(c.cx,c.b-420,'heart',['#ff6f9d','#ffb0c8'],6,90,120,900);
+  await wait(950);
+  c.happy=0; setFrame(c,'base'); picking=false;
+  show('#pick',false);
+  updateSwapFace();
+  goMap();
+}
+function updateSwapFace(){
+  const btn=$('#swap'); if(!btn||!chosen) return;
+  const other=chosen==='saeromi'?'daumi':'saeromi';
+  btn.innerHTML=''; const im=new Image(); im.src=`img/c/${other}_base.webp`; im.alt=''; btn.appendChild(im);
+}
+
+const MAPPOS=[[260,700],[460,520],[700,700],[900,500],[1120,680],[1320,500],[1180,300],[860,260]];
+function buildMap(){
+  const svg=$('#map-path'), nodes=$('#map-nodes'); if(!svg||!nodes) return;
+  let d=''; MAPPOS.forEach((p,i)=>{d+=(i?' L':'M')+p[0]+' '+p[1];});
+  svg.innerHTML=`<path d="${d}" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<path d="${d}" fill="none" stroke="#ffc14a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0"/>`;
+  nodes.innerHTML='';
+  STAGES.forEach((st,i)=>{
+    const [x,y]=MAPPOS[i];
+    const el=document.createElement('div'); el.className='mnode';
+    if(i>unlockedStage) el.classList.add('lock');
+    if(i===unlockedStage) el.classList.add('cur');
+    const icon= (st.goal.ids&&st.goal.ids[0]) || st.unlock[0] || 'donut';
+    const im=new Image(); im.src=`img/f/${icon}.webp`; el.appendChild(im);
+    if(i>unlockedStage){
+      const lk=document.createElement('div'); lk.style.cssText='position:absolute;right:8px;top:8px;width:36px;height:36px;border-radius:50%;background:#7a7a88;border:3px solid #fff';
+      lk.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20"><rect x="6" y="11" width="12" height="9" rx="2" fill="#fff"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>';
+      el.appendChild(lk);
+    }
+    const stars=document.createElement('div'); stars.className='mstars';
+    for(let k=0;k<3;k++){
+      const fill=k<stageStars[i];
+      stars.innerHTML+=`<svg viewBox="0 0 24 24"><path d="${starPath}" fill="${fill?'#ffc928':'rgba(255,255,255,.55)'}" stroke="${fill?'#fff':'#e6c9a8'}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+    }
+    el.appendChild(stars);
+    el.style.left=x+'px'; el.style.top=y+'px';
+    if(i<=unlockedStage) el.addEventListener('pointerup',()=>enterStage(i));
+    nodes.appendChild(el);
+  });
+}
+function goMap(){
+  screen='map';
+  $('#panel').classList.add('hide'); show('#back',false); show('#go',false); show('#cele',false); show('#pick',false);
+  show('#swap',true); show('#mapbtn',false); $('#goal').classList.remove('show');
+  show('#map',true);
+  for(const k of ['saeromi','daumi']){ if(chars[k]) chars[k].el.style.display='none'; }
+  buildMap(); updateSwapFace(); applyHUD(); S.pop();
+}
+function enterStage(i){
+  if(i>unlockedStage) return;
+  if(!chosen){ goPick(); return; }
+  stageIdx=i; goalFill=goalSlots(STAGES[i]).map(()=>null);
+  show('#map',false);
+  while(items.length) removeItem(items[0]);
+  Object.values(chars).forEach(c=>{c.fed=0;c.full=false;c.lock=false;c.busy=false;c.happy=0;setFrame(c,'base');});
+  buildPanel(); renderGoal(); goSetup();
+}
+
+/* 고르기 / 바꾸기 / 잠금 / 지도 버튼 */
+$$('.lock-card').forEach(el=>el.addEventListener('pointerup',()=>{ S.shake(); el.animate([{transform:'translateX(0)'},{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'translateX(0)'}],{duration:320}); }));
+$$('.pick-hit').forEach(el=>el.addEventListener('pointerup',()=>selectChar(el.dataset.who)));
+$('#swap').addEventListener('pointerup',()=>{ if(screen==='cele') return; S.tap(); goPick(); });
+$('#mapbtn').addEventListener('pointerup',()=>{ if(screen==='cele') return; S.tap(); while(items.length) removeItem(items[0]); goMap(); });
+$('#chars').style.pointerEvents='auto';
+
 
 /* 시작 화면 장식 (식탁 위에서 통통 튀는 음식) */
 let decoOn=true; const decos=[];
@@ -456,9 +698,10 @@ function decoTick(now){
 async function boot(){
   buildStars();
   await Promise.all([getImg('img/bg/bg.webp'),getImg('img/bg/table_front.webp'),...['saeromi','daumi'].flatMap(k=>FRAMES.map(f=>getImg(`img/c/${k}_${f}.webp`))),getImg('img/f/plate.webp')]);
-  makeChar('saeromi'); makeChar('daumi'); layoutReady=true; placeChars('feed',true); applyHUD();
+  makeChar('saeromi'); makeChar('daumi'); layoutReady=true; loadSave(); placeChars('start',true); applyHUD();
+  preloadVoices();
   await buildPanel(); await startDeco();
-  $('#panel').classList.add('hide');
+  $('#panel').classList.add('hide'); show('#swap',false); show('#mapbtn',false);
   stage.style.visibility='visible';
   requestAnimationFrame(tick); requestAnimationFrame(decoTick);
   const l=$('#load'); l.style.opacity=0; setTimeout(()=>l.remove(),500);
@@ -469,12 +712,12 @@ async function boot(){
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(sessionStorage.getItem('swv')==='v2') return;
-      sessionStorage.setItem('swv','v2'); location.reload();
+      if(sessionStorage.getItem('swv')==='v3') return;
+      sessionStorage.setItem('swv','v3'); location.reload();
     });
   }
   fit();
 }
-window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,get screen(){return screen;},set screen(v){screen=v;},makeSfx,get AC(){return AC;},mouth,K:()=>K,toStage,get CAMX(){return CAMX;},SW,SH,fit};
+window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,goPick,goMap,enterStage,selectChar,get screen(){return screen;},set screen(v){screen=v;},get chosen(){return chosen;},set chosen(v){chosen=v;},get stageIdx(){return stageIdx;},STAGES,makeSfx,get AC(){return AC;},mouth,K:()=>K,toStage,get CAMX(){return CAMX;},SW,SH,fit,speak};
 boot();
 })();
