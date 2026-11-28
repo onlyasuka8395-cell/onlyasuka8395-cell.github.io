@@ -871,9 +871,10 @@ async function boot(){
   const bg=await getImg('img/bg/bg.webp');
   const u=$('#under'); if(u&&bg&&bg.src) u.style.backgroundImage='url('+bg.src+')';
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    const hadCtl=!!navigator.serviceWorker.controller; // 처음 방문이면 이미 최신이라 다시 불러올 필요 없어요
     navigator.serviceWorker.register('sw.js').catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(sessionStorage.getItem('swv')==='v6'||screen!=='start') return; // 놀고 있을 땐 다시 불러오지 않아요
+      if(!hadCtl||sessionStorage.getItem('swv')==='v6'||screen!=='start') return; // 놀고 있을 땐 다시 불러오지 않아요
       sessionStorage.setItem('swv','v6'); location.reload();
     });
   }
