@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>냠냠 먹방</title>
-<!-- v6-freeplay-dragdrop -->
+<!-- v7-saeromi-chat -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -186,6 +186,25 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
 #load .bar{width:360px;height:22px;border-radius:12px;background:rgba(255,255,255,.7);overflow:hidden;border:0;animation:none;box-shadow:inset 0 0 0 3px #fff}
 #load .bar i{display:block;height:100%;width:var(--p,6%);background:linear-gradient(90deg,#ff9ec4,#ffc14a);border-radius:12px;transition:width .25s}
 #play.wait{filter:grayscale(.7) brightness(1.1);animation:none;opacity:.55}
+
+/* ---- v7: 새로미 한 명, 왼쪽 시청자 채팅, LIVE ---- */
+#swap,#mapbtn,#pick,#pickbg,#goal,#cele,#map,#locks{display:none!important}
+#viewers{left:16px;top:14px;height:84px;padding:0 22px 0 14px;border-radius:42px;background:linear-gradient(#fff,#ffeef4);border:6px solid #fff;
+  box-shadow:0 6px 0 rgba(150,70,30,.18),0 8px 18px rgba(150,70,30,.25);display:none;align-items:center;gap:10px;z-index:90;pointer-events:none;
+  font:900 44px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#ff5d8f;min-width:0;position:absolute}
+#viewers svg.eye{width:44px;height:44px;flex:none}
+#viewers .badge{height:36px;padding:0 12px;border-radius:10px;background:#ff2d4f;color:#fff;font:900 22px/36px system-ui,-apple-system,"Segoe UI",sans-serif;
+  letter-spacing:.08em;box-shadow:0 2px 0 #c01836;display:flex;align-items:center;gap:7px;margin-right:2px}
+#viewers .badge i{width:10px;height:10px;border-radius:50%;background:#fff;animation:pulse 1s ease-in-out infinite;display:block;flex:none}
+#viewers.pop{animation:vpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes vpop{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-3deg)}100%{transform:scale(1)}}
+#chat{position:absolute;left:16px;top:108px;width:214px;height:540px;z-index:62;pointer-events:none;overflow:hidden;border-radius:28px;
+  background:linear-gradient(180deg,rgba(255,249,242,0) 0%,rgba(255,249,242,.22) 12%,rgba(255,249,242,.22) 88%,rgba(255,249,242,0) 100%)}
+.cline{position:absolute;left:8px;display:flex;align-items:center;gap:8px;will-change:transform,opacity;filter:drop-shadow(0 4px 4px rgba(120,60,20,.18))}
+.cav{width:58px;height:58px;border-radius:50%;border:3px solid #fff;flex:none;overflow:hidden;box-shadow:0 3px 6px rgba(120,60,20,.2)}
+.cav svg{width:100%;height:100%;display:block}
+.cbub{min-width:58px;height:58px;padding:0 12px;border-radius:24px;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;
+  font-size:34px;line-height:1;border:3px solid #fff}
 </style>
 </head>
 <body>
@@ -212,7 +231,8 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
   <div id="mapbtn" class="btn"><svg viewBox="0 0 48 48"><circle cx="10" cy="34" r="5" fill="#fff"/><circle cx="24" cy="16" r="5" fill="#fff"/><circle cx="38" cy="30" r="5" fill="#fff"/><path d="M14 31l8-12 11 11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></div>
   <div id="goal"></div>
   <div id="kitbtn" class="btn"><img alt=""></div>
-  <div id="viewers"><span class="live"></span><svg viewBox="0 0 48 48"><path d="M3 24C9 13 16 8 24 8s15 5 21 16c-6 11-13 16-21 16S9 35 3 24z" fill="#fff" stroke="#ff5d8f" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="24" r="9" fill="#ff5d8f"/><circle cx="21" cy="21" r="3" fill="#fff"/></svg><b id="vnum">0</b></div>
+  <div id="viewers"><span class="badge"><i></i>LIVE</span><svg class="eye" viewBox="0 0 48 48"><path d="M3 24C9 13 16 8 24 8s15 5 21 16c-6 11-13 16-21 16S9 35 3 24z" fill="#fff" stroke="#ff5d8f" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="24" r="9" fill="#ff5d8f"/><circle cx="21" cy="21" r="3" fill="#fff"/></svg><b id="vnum">0</b></div>
+  <div id="chat"></div>
   <div id="kitchen"><div id="kchoose"></div><div id="kbuild"><div id="kdrop"></div><div id="klayer"></div><div id="ktray"><div id="kgrid"></div></div></div></div>
   <div id="pick">
     <div class="pick-hit" data-who="saeromi" style="left:20px;top:20px;width:760px;height:650px"></div>

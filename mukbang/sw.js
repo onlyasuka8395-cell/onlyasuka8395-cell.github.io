@@ -1,4 +1,4 @@
-const V='mukbang-v6';
+const V='mukbang-v7';
 const FILES=['./','index.html','game.js','sfx.js','assets.js','assets2.js','assets3.js','manifest.webmanifest'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
