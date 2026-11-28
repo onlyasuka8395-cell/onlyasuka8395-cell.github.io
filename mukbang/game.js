@@ -712,8 +712,8 @@ async function boot(){
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(sessionStorage.getItem('swv')==='v3') return;
-      sessionStorage.setItem('swv','v3'); location.reload();
+      if(sessionStorage.getItem('swv')==='v4') return;
+      sessionStorage.setItem('swv','v4'); location.reload();
     });
   }
   fit();
