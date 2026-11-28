@@ -34,18 +34,77 @@ const SLOT_ORDER=[2,5,3,6,1,7,4,8,0];
 const LAYOUT={feed:{saeromi:{cx:300,s:.78,b:652},daumi:{cx:1300,s:.78,b:652}},
               setup:{saeromi:{cx:235,s:.62,b:643},daumi:{cx:1365,s:.62,b:643}}};
 
-/* ---------- 화면 크기 맞춤 ---------- */
-let K=1;
-function fit(){
-  const w=innerWidth,h=innerHeight; K=Math.min(w/1600,h/900);
-  stage.style.transform=`translate(${(w-1600*K)/2}px,${(h-900*K)/2}px) scale(${K})`;
-  $('#rotate').style.display=(h>w*0.98)?'flex':'none';
+/* ---------- 화면 크기 맞춤 (16:9 무대 1600×900 = 1920×1080과 같은 비율) ---------- */
+const SW=1600, SH=900, MAX_CAMX=200; // 4:3까지는 높이 꽉 채움, 옆은 장식만 조금 잘리고 아이들·버튼은 안쪽으로 옮김
+let K=1, CAMX=0, CAMY=0, VIEW={w:0,h:0,ox:0,oy:0}, layoutReady=false;
+function cssPx(name){return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name))||0;}
+function viewBox(){
+  const vv=window.visualViewport;
+  let w=vv&&vv.width?vv.width:window.innerWidth;
+  let h=vv&&vv.height?vv.height:window.innerHeight;
+  let ox=vv?vv.offsetLeft:0, oy=vv?vv.offsetTop:0;
+  const sl=cssPx('--sal'), sr=cssPx('--sar'), st=cssPx('--sat'), sb=cssPx('--sab');
+  w=Math.max(1,w-sl-sr); h=Math.max(1,h-st-sb); ox+=sl; oy+=st;
+  return {w,h,ox,oy};
 }
-addEventListener('resize',fit); addEventListener('orientationchange',()=>setTimeout(fit,200)); fit();
-function toStage(cx,cy){const r=stage.getBoundingClientRect(); return [(cx-r.left)/K,(cy-r.top)/K];}
-['contextmenu','gesturestart','gesturechange','dblclick','selectstart','dragstart'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
+function applyHUD(){
+  const p=CAMX;
+  $('#snd').style.left=(SW-p-84-14)+'px';
+  $('#go').style.left=(SW-p-140-15)+'px';
+  $('#back').style.left=(p+20)+'px';
+  if(!layoutReady) return;
+  const mode=(typeof screen==='string'&&screen==='setup')?'setup':'feed';
+  placeChars(mode,false);
+  $('#starsL').style.left=(LAYOUT.feed.saeromi.cx+p-95)+'px';
+  $('#starsR').style.left=(LAYOUT.feed.daumi.cx-p-95)+'px';
+}
+function fit(){
+  try{window.scrollTo(0,0);}catch(e){}
+  const v=viewBox(); VIEW=v; const {w,h,ox,oy}=v;
+  const portrait=h>w*1.02;
+  const rot=$('#rotate'); if(rot) rot.style.display=portrait?'flex':'none';
+  CAMX=0; CAMY=0;
+  if(!portrait && w/h < SW/SH-0.001){
+    const coverK=h/SH, cam=(SW-w/coverK)/2;
+    if(cam<=MAX_CAMX){ K=coverK; CAMX=cam; }
+    else { CAMX=MAX_CAMX; K=w/(SW-2*MAX_CAMX); }
+  } else {
+    K=Math.min(w/SW,h/SH);
+  }
+  if(!(K>0)) K=1;
+  const tx=ox - CAMX*K + (w-(SW-2*CAMX)*K)/2;
+  const ty=oy - CAMY*K + (h-SH*K)/2;
+  stage.style.transform=`translate(${tx}px,${ty}px) scale(${K})`;
+  applyHUD();
+}
+addEventListener('resize',fit);
+addEventListener('orientationchange',()=>{fit(); setTimeout(fit,80); setTimeout(fit,300);});
+addEventListener('pageshow',fit);
+addEventListener('visibilitychange',()=>{if(!document.hidden)fit();});
+if(window.visualViewport){
+  visualViewport.addEventListener('resize',fit);
+  visualViewport.addEventListener('scroll',fit);
+}
+fit();
+function toStage(cx,cy){
+  const r=stage.getBoundingClientRect();
+  const rw=r.width||SW*K, rh=r.height||SH*K;
+  return [(cx-r.left)/rw*SW,(cy-r.top)/rh*SH];
+}
+function tryFullscreen(){
+  const el=document.documentElement;
+  const fn=el.requestFullscreen||el.webkitRequestFullscreen||el.webkitRequestFullScreen||el.mozRequestFullScreen||el.msRequestFullscreen;
+  if(fn){ try{const p=fn.call(el); if(p&&p.catch)p.catch(()=>{});}catch(e){} }
+  try{ if(screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){}
+  setTimeout(fit,80); setTimeout(fit,300);
+}
+['contextmenu','gesturestart','gesturechange','gestureend','dblclick','selectstart','dragstart'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(!e.target.closest('#scroll'))e.preventDefault();},{passive:false});
 document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&& (e.key==='+'||e.key==='-'||e.key==='='||e.key==='0')) e.preventDefault();
+},{passive:false});
 
 /* ---------- 소리 ---------- */
 let AC=null,master=null,sfx=null,muted=false;
@@ -107,7 +166,11 @@ function tick(now){
 }
 function squash(c,amt=1){c.qv+=2.3*amt; c.rotv+=(Math.random()<.5?-1:1)*.6*amt;}
 function placeChars(mode,snap){
-  for(const k in chars){const L=LAYOUT[mode][k],c=chars[k]; c.tcx=L.cx;c.ts=L.s;c.tb=L.b; if(snap){c.cx=L.cx;c.s=L.s;c.b=L.b;}}
+  for(const k in chars){
+    const L=LAYOUT[mode][k],c=chars[k];
+    const cx=L.cx+(k==='saeromi'?CAMX:-CAMX);
+    c.tcx=cx;c.ts=L.s;c.tb=L.b; if(snap){c.cx=cx;c.s=L.s;c.b=L.b;}
+  }
 }
 
 /* ---------- 별(배부름 게이지) ---------- */
@@ -116,7 +179,7 @@ function starSvg(fill){return `<path d="${starPath}" fill="${fill?'#ffc928':'rgb
 function buildStars(){
   [['saeromi','#starsL'],['daumi','#starsR']].forEach(([k,sel])=>{const box=$(sel); box.innerHTML='';
     for(let i=0;i<STARS;i++){const s=document.createElementNS('http://www.w3.org/2000/svg','svg'); s.setAttribute('viewBox','0 0 24 24'); s.style.left=(i*38)+'px'; s.innerHTML=starSvg(false); box.appendChild(s);}
-    box.style.left=(LAYOUT.feed[k].cx-95)+'px';});
+    box.style.left=(LAYOUT.feed[k].cx+(k==='saeromi'?CAMX:-CAMX)-95)+'px';});
 }
 function fillStar(c){
   const box=$(c.key==='saeromi'?'#starsL':'#starsR'); const s=box.children[c.fed-1]; if(!s) return;
@@ -369,7 +432,7 @@ async function replay(){
 $('#replay').addEventListener('pointerup',replay);
 $('#go').addEventListener('pointerup',goFeed);
 $('#back').addEventListener('pointerup',()=>{ if(screen==='feed') goSetup(); });
-$('#play').addEventListener('pointerup',async()=>{ if(screen!=='start') return; S.pop(); $('#start').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}); await wait(150); startDecoStop(); goSetup(); setTimeout(()=>{$('#start').style.display='none';},400); });
+$('#play').addEventListener('pointerup',async()=>{ if(screen!=='start') return; tryFullscreen(); S.pop(); $('#start').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}); await wait(150); startDecoStop(); goSetup(); setTimeout(()=>{$('#start').style.display='none';},400); });
 
 /* 시작 화면 장식 (식탁 위에서 통통 튀는 음식) */
 let decoOn=true; const decos=[];
@@ -393,7 +456,7 @@ function decoTick(now){
 async function boot(){
   buildStars();
   await Promise.all([getImg('img/bg/bg.webp'),getImg('img/bg/table_front.webp'),...['saeromi','daumi'].flatMap(k=>FRAMES.map(f=>getImg(`img/c/${k}_${f}.webp`))),getImg('img/f/plate.webp')]);
-  makeChar('saeromi'); makeChar('daumi'); placeChars('feed',true);
+  makeChar('saeromi'); makeChar('daumi'); layoutReady=true; placeChars('feed',true); applyHUD();
   await buildPanel(); await startDeco();
   $('#panel').classList.add('hide');
   stage.style.visibility='visible';
@@ -401,8 +464,17 @@ async function boot(){
   const l=$('#load'); l.style.opacity=0; setTimeout(()=>l.remove(),500);
   // 나머지 음식 그림은 뒤에서 미리 불러오기
   setTimeout(()=>FOODS.forEach(f=>[0,1,2].forEach(i=>getImg(`img/f/${f.id}${i?'_bite'+i:''}.webp`))),400);
-  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const bg=await getImg('img/bg/bg.webp');
+  const u=$('#under'); if(u&&bg&&bg.src) u.style.backgroundImage='url('+bg.src+')';
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(sessionStorage.getItem('swv')==='v2') return;
+      sessionStorage.setItem('swv','v2'); location.reload();
+    });
+  }
+  fit();
 }
-window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,get screen(){return screen;},set screen(v){screen=v;},makeSfx,get AC(){return AC;},mouth,K:()=>K};
+window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,get screen(){return screen;},set screen(v){screen=v;},makeSfx,get AC(){return AC;},mouth,K:()=>K,toStage,get CAMX(){return CAMX;},SW,SH,fit};
 boot();
 })();
