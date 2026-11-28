@@ -158,5 +158,43 @@ function makeSfx(ctx, out){
   S.sparkle=(t=ctx.currentTime)=>{
     for(let k=0;k<4;k++) tone(t+k*.05,{f:[R(1500,2600)],dur:.18,vol:.06,type:'sine'});
   };
+  // ---- 먹을 때 쓰는 짧은 비언어 소리 (말 없이 소리만) ----
+  S.mmm=(p=1,t=ctx.currentTime)=>{ // 음~ 맛있다
+    const v=R(.95,1.08)*p;
+    voice(t,{f0:[330*v,430*v,390*v],dur:.5,vol:.15,v1:[350,450,380],v2:[900,1100,950],a:.06});
+    tone(t,{f:[330*v,430*v,390*v],dur:.5,vol:.05,type:'sine',lp:700});
+  };
+  S.smack=(p=1,t=ctx.currentTime)=>{ // 쪽
+    tone(t,{f:[R(500,700)*p,R(1300,1700)*p],dur:.055,vol:.2,type:'sine'}); nz(t,{dur:.025,vol:.2,f:[2800],q:2});
+  };
+  S.ahh=(p=1,t=ctx.currentTime)=>{ // 캬~ / 하아~
+    voice(t,{f0:[520*p,380*p],dur:.34,vol:.12,v1:[800,700],v2:[1300,1200],a:.03}); nz(t,{dur:.3,vol:.08,f:[2500],q:.6});
+  };
+  S.sourSnd=(p=1,t=ctx.currentTime)=>{ // 으~ 시큼
+    voice(t,{f0:[600*p,720*p,640*p],dur:.4,vol:.12,v1:[350,300],v2:[2100,2300],a:.03});
+    for(let k=0;k<3;k++) tone(t+.05+k*.07,{f:[R(1800,2400),R(1000,1400)],dur:.04,vol:.07,type:'sine'});
+  };
+  S.munch=(p=1,t=ctx.currentTime)=>{ // 냠냠 우물우물
+    for(let k=0;k<3;k++){const tt=t+k*.11;
+      voice(tt,{f0:[R(300,380)*p,R(240,300)*p],dur:.1,vol:.12,v1:[330,700],v2:[900,1200],a:.01});
+      nz(tt,{dur:.06,vol:.12,type:'lowpass',f:[900],q:.5});}
+  };
+  S.slurpEnd=(p=1,t=ctx.currentTime)=>{ // 후루룩 끝에 쪽
+    tone(t,{f:[900,1500],dur:.07,vol:.14,type:'sine'}); nz(t,{dur:.05,vol:.12,f:[3000],q:2});
+  };
+  // 음식 종류에 맞는 곁들임 소리
+  S.extra=(kind,i,p=1,t=ctx.currentTime)=>{
+    switch(kind){
+      case 'crunch': if(i%2) S.nyam(t); else tone(t,{f:[R(700,900),400],dur:.05,vol:.07,type:'sine'}); break;
+      case 'crisp': if(i%2===0) S.nyam(t+.04); break;
+      case 'slurp': if(i===2||i===4) S.slurpEnd(p,t+.3); else if(i===1) S.smack(p,t+.3); break;
+      case 'chewy': S.smack(p,t+.1); if(i===2) S.munch(p,t+.15); break;
+      case 'gulp': if(i===3) S.ahh(p*1.1,t+.3); break;
+      case 'melt': if(i%2) S.mmm(p*.9,t+.1); break;
+      case 'juicy': if(i%2) S.smack(p,t+.12); else S.nyam(t+.05); break;
+      case 'tok': if(i%2) S.smack(p,t+.12); break;
+      default: if(i%2) S.munch(p,t); break;
+    }
+  };
   return S;
 }

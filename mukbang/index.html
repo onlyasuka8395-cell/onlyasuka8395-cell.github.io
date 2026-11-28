@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>냠냠 먹방</title>
-<!-- v5-kitchen-50foods -->
+<!-- v6-freeplay-dragdrop -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -157,6 +157,35 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
 @keyframes tapme{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-22px) scale(1.05)}60%{transform:translateY(-6px) scale(.92)}}
 
 
+
+/* ---- v6: 자유 놀이 (스테이지·목표·지도 없음) ---- */
+#goal,#cele,#mapbtn,#map{display:none!important}
+#viewers{left:208px;top:14px;height:84px;padding:0 28px 0 20px;border-radius:42px;background:linear-gradient(#fff,#ffeef4);border:6px solid #fff;
+  box-shadow:0 6px 0 rgba(150,70,30,.18),0 8px 18px rgba(150,70,30,.25);display:none;align-items:center;gap:12px;z-index:90;pointer-events:none;
+  font:900 46px/1 system-ui,-apple-system,"Segoe UI",sans-serif;color:#ff5d8f;min-width:150px}
+#viewers svg{width:48px;height:48px;flex:none}
+#viewers .live{position:absolute;right:10px;top:8px;width:14px;height:14px;border-radius:50%;background:#ff3b5c;border:2px solid #fff;animation:pulse 1s ease-in-out infinite}
+#viewers.pop{animation:vpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes vpop{0%{transform:scale(1)}40%{transform:scale(1.22) rotate(-3deg)}100%{transform:scale(1)}}
+#kdrop{position:absolute;left:460px;top:0;width:1140px;height:900px;pointer-events:auto;touch-action:none;z-index:1}
+#kbuild #klayer{z-index:2}
+#kbuild #ktray{z-index:3}
+.ktop{height:122px;touch-action:none;cursor:grab}
+.ktop img{max-width:92px;max-height:92px}
+.ktop:active{transform:scale(.94)}
+.kghost{position:absolute;left:0;top:0;object-fit:contain;z-index:99;pointer-events:none;will-change:transform;
+  filter:drop-shadow(0 26px 14px rgba(90,40,10,.38)) drop-shadow(0 4px 3px rgba(90,40,10,.25))}
+.kdim{opacity:.35}
+.khand{position:absolute;left:0;top:0;width:86px;height:86px;z-index:98;pointer-events:none;will-change:transform}
+.khand svg{width:100%;height:100%;filter:drop-shadow(0 6px 5px rgba(120,60,20,.35))}
+.food.hint img{animation:fh 1.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes fh{0%,100%{transform:scale(1,1)}30%{transform:scale(1.05,.95)}60%{transform:scale(.97,1.05) rotate(-2deg)}}
+.ktile.pantry{background:linear-gradient(#e6f7ff,#b9e6ff)}
+.ktile.pantry .pi{position:absolute;max-width:100px;max-height:100px;filter:drop-shadow(0 5px 4px rgba(120,60,20,.28))}
+#load{flex-direction:column;gap:34px}
+#load .bar{width:360px;height:22px;border-radius:12px;background:rgba(255,255,255,.7);overflow:hidden;border:0;animation:none;box-shadow:inset 0 0 0 3px #fff}
+#load .bar i{display:block;height:100%;width:var(--p,6%);background:linear-gradient(90deg,#ff9ec4,#ffc14a);border-radius:12px;transition:width .25s}
+#play.wait{filter:grayscale(.7) brightness(1.1);animation:none;opacity:.55}
 </style>
 </head>
 <body>
@@ -183,7 +212,8 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
   <div id="mapbtn" class="btn"><svg viewBox="0 0 48 48"><circle cx="10" cy="34" r="5" fill="#fff"/><circle cx="24" cy="16" r="5" fill="#fff"/><circle cx="38" cy="30" r="5" fill="#fff"/><path d="M14 31l8-12 11 11" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></div>
   <div id="goal"></div>
   <div id="kitbtn" class="btn"><img alt=""></div>
-  <div id="kitchen"><div id="kchoose"></div><div id="kbuild"><div id="klayer"></div><div id="ktray"><div id="kgrid"></div></div></div></div>
+  <div id="viewers"><span class="live"></span><svg viewBox="0 0 48 48"><path d="M3 24C9 13 16 8 24 8s15 5 21 16c-6 11-13 16-21 16S9 35 3 24z" fill="#fff" stroke="#ff5d8f" stroke-width="4" stroke-linejoin="round"/><circle cx="24" cy="24" r="9" fill="#ff5d8f"/><circle cx="21" cy="21" r="3" fill="#fff"/></svg><b id="vnum">0</b></div>
+  <div id="kitchen"><div id="kchoose"></div><div id="kbuild"><div id="kdrop"></div><div id="klayer"></div><div id="ktray"><div id="kgrid"></div></div></div></div>
   <div id="pick">
     <div class="pick-hit" data-who="saeromi" style="left:20px;top:20px;width:760px;height:650px"></div>
     <div class="pick-hit" data-who="daumi" style="left:820px;top:20px;width:760px;height:650px"></div>
@@ -199,12 +229,11 @@ img{pointer-events:none;-webkit-user-drag:none;user-select:none}
       </div>
     </div>
   </div>
-  <div id="map"><svg id="map-path" viewBox="0 0 1600 900"></svg><div id="map-nodes"></div></div>
 
   <div id="snd" class="btn"><svg viewBox="0 0 48 48"><path d="M8 18h9l11-9v30l-11-9H8z" fill="#fff"/><path id="sw" d="M33 17c3 4 3 10 0 14M38 12c6 7 6 17 0 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path id="sx" d="M33 18l12 12M45 18L33 30" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" style="display:none"/></svg></div>
 </div>
 <div id="rotate"><svg viewBox="0 0 220 110"><rect x="14" y="12" width="34" height="86" rx="8" fill="#fff" stroke="#ff7aa9" stroke-width="5"/><circle cx="31" cy="88" r="3" fill="#ff7aa9"/><path d="M66 34c18-14 44-14 62 0" fill="none" stroke="#ffb100" stroke-width="7" stroke-linecap="round"/><path d="M134 24l1 22-21-6z" fill="#ffb100" stroke="#ffb100" stroke-width="3" stroke-linejoin="round" transform="translate(-8 4) rotate(8 130 36)"/><rect x="132" y="28" width="78" height="54" rx="9" fill="#fff" stroke="#ff7aa9" stroke-width="5"/><circle cx="200" cy="55" r="3" fill="#ff7aa9"/><path d="M158 42l22 13-22 13z" fill="#55c96a" stroke="#55c96a" stroke-width="3" stroke-linejoin="round"/></svg></div>
-<div id="load"><div></div></div>
+<div id="load"><div></div><div class="bar"><i></i></div></div>
 <script src="assets.js"></script><script src="assets2.js"></script><script src="assets3.js"></script>
 <script src="sfx.js"></script>
 <script src="game.js"></script>
