@@ -1,5 +1,5 @@
-const V='mukbang-v4';
-const FILES=['./','index.html','game.js','sfx.js','assets.js','manifest.webmanifest'];
+const V='mukbang-v5';
+const FILES=['./','index.html','game.js','sfx.js','assets.js','assets2.js','assets3.js','manifest.webmanifest'];
 self.addEventListener('install',e=>{
   self.skipWaiting();
   e.waitUntil(caches.open(V).then(c=>Promise.all(FILES.map(f=>fetch(f,{cache:'reload'}).then(r=>{if(r.ok) return c.put(f,r);})))));

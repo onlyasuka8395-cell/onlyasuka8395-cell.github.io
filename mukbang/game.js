@@ -22,7 +22,15 @@ const FOODS=[
  F('watermelon','과일','crunch',{plate:true,emo:'sweet',colorTag:'red'}),F('banana','과일','melt',{plate:true,emo:'sweet'}),F('strawberry','과일','crunch',{plate:true,emo:'sweet',colorTag:'red'}),
  F('orange','과일','juicy',{plate:true,emo:'sour'}),F('grapes','과일','tok',{plate:true,emo:'sweet'}),
  F('carrot','채소','crunch',{plate:true}),F('broccoli','채소','crunch',{plate:true}),F('tomato','채소','juicy',{plate:true,emo:'sour',colorTag:'red'}),F('cucumber','채소','crunch',{plate:true}),
- F('milk','음료','gulp'),F('orange_juice','음료','gulp',{emo:'sour'}),F('strawberry_milk','음료','gulp',{emo:'sweet',colorTag:'red'}),F('choco_milk','음료','gulp',{emo:'sweet'})];
+ F('milk','음료','gulp'),F('orange_juice','음료','gulp',{emo:'sour'}),F('strawberry_milk','음료','gulp',{emo:'sweet',colorTag:'red'}),F('choco_milk','음료','gulp',{emo:'sweet'}),
+ /* 2차 추가 20가지 */
+ F('apple','과일','crunch',{plate:true,emo:'sweet',colorTag:'red',isNew:1}),F('peach','과일','juicy',{plate:true,emo:'sweet',isNew:1}),F('mango','과일','juicy',{plate:true,emo:'sweet',isNew:1}),
+ F('pineapple','과일','juicy',{plate:true,emo:'sour',isNew:1}),F('cherry','과일','tok',{plate:true,emo:'sweet',colorTag:'red',isNew:1}),F('kiwi','과일','juicy',{plate:true,emo:'sour',isNew:1}),
+ F('corn','채소','crunch',{plate:true,isNew:1}),F('sweet_potato','채소','soft',{plate:true,emo:'sweet',isNew:1}),
+ F('mandu','한식','chewy',{plate:true,isNew:1}),F('jajangmyeon','한식','slurp',{isNew:1}),F('jumeokbap','한식','chewy',{plate:true,isNew:1}),F('fried_egg','한식','soft',{plate:true,isNew:1}),
+ F('sandwich','양식','soft',{plate:true,isNew:1}),F('waffle','디저트','crisp',{plate:true,emo:'sweet',isNew:1}),F('cupcake','디저트','soft',{plate:true,emo:'sweet',isNew:1}),
+ F('cotton_candy','간식','melt',{emo:'sweet',isNew:1}),F('chocolate','간식','crisp',{plate:true,emo:'sweet',isNew:1}),
+ F('yogurt','디저트','melt',{emo:'sour',isNew:1}),F('banana_milk','음료','gulp',{emo:'sweet',isNew:1}),F('lemonade','음료','gulp',{react:'cold',emo:'cold',isNew:1})];
 const FOOD=Object.fromEntries(FOODS.map(f=>[f.id,f]));
 const FRAMES=['base','open','chew1','chew2','yummy','full','spicy','cold'];
 const MOUTH={saeromi:[360.7,492.9],daumi:[359.8,489.9]};
@@ -35,22 +43,25 @@ const LAYOUT={
   start:{saeromi:{cx:300,s:.78,b:652},daumi:{cx:1300,s:.78,b:652}},
   pick:{saeromi:{cx:400,s:.90,b:705},daumi:{cx:1200,s:.90,b:705}},
   setup:{solo:{cx:430,s:.80,b:668}},
-  feed:{solo:{cx:800,s:.86,b:688}}
+  feed:{solo:{cx:800,s:.86,b:688}},
+  kitchen:{solo:{cx:270,s:.62,b:700}}
 };
 let chosen=null; // 'saeromi' | 'daumi'
-const FAV={saeromi:['strawberry_cake','donut','strawberry','macaron'],
-           daumi:['hamburger','pizza','fried_chicken','hotdog']};
+const FAV={saeromi:['strawberry_cake','donut','strawberry','macaron','cupcake','cotton_candy'],
+           daumi:['hamburger','pizza','fried_chicken','hotdog','jajangmyeon','sandwich']};
 const RED=new Set(['tteokbokki','strawberry','tomato','strawberry_cake','strawberry_milk','watermelon','apple','cherry']);
 /* 스테이지: 글자 없이 그림+칸. 실패·타이머 없음. */
 const STAGES=[
-  {unlock:['banana','milk','strawberry','donut','hamburger','watermelon','orange_juice','carrot'], goal:{type:'any',n:3}},
-  {unlock:['orange','grapes','ice_cream','hotdog','kimbap','snack_cookies'], goal:{type:'list',ids:['banana','milk','strawberry']}},
-  {unlock:['tomato','strawberry_cake','strawberry_milk','tteokbokki','pizza'], goal:{type:'color',n:3,tag:'red'}},
-  {unlock:['fried_chicken','popcorn','french_fries','pudding','cucumber','macaron'], goal:{type:'any',n:5}},
-  {unlock:['choco_milk','bibimbap','ramen'], goal:{type:'fav',n:2}},
-  {unlock:['spaghetti','broccoli','pizza'], goal:{type:'react',ids:['tteokbokki','ice_cream'],n:1}},
-  {unlock:['tomato','cucumber','broccoli','carrot'], goal:{type:'kind',kind:'채소',n:3}},
-  {unlock:['pizza','hamburger','donut','ice_cream','fried_chicken','pudding'], goal:{type:'any',n:5}}
+  {unlock:['banana','milk','strawberry','donut','hamburger','watermelon','orange_juice','carrot','apple'], goal:{type:'any',n:3}},
+  {unlock:['orange','grapes','ice_cream','hotdog','kimbap','snack_cookies','peach','banana_milk'], goal:{type:'list',ids:['banana','milk','strawberry']}},
+  {unlock:['tomato','strawberry_cake','strawberry_milk','tteokbokki','pizza','cherry'], goal:{type:'color',n:3,tag:'red'}},
+  {unlock:['fried_chicken','popcorn','french_fries','pudding','cucumber','macaron','sandwich','jumeokbap'], goal:{type:'any',n:5}},
+  {unlock:['choco_milk','bibimbap','ramen','cupcake','chocolate','waffle'], goal:{type:'fav',n:2}},
+  {unlock:['spaghetti','broccoli','jajangmyeon','mandu','lemonade'], goal:{type:'react',ids:['tteokbokki','ice_cream','lemonade'],n:1}},
+  {unlock:['corn','sweet_potato','fried_egg'], goal:{type:'kind',kind:'채소',n:3}},
+  {unlock:['mango','pineapple','kiwi'], goal:{type:'list',ids:['mango','pineapple','kiwi']}},
+  {unlock:['cotton_candy','yogurt'], goal:{type:'emo',emo:'sweet',n:4}},
+  {unlock:[], goal:{type:'custom',n:2}}
 ];
 const SAVEKEY='mukbang-save-v3';
 let unlockedStage=0, stageStars=Array(STAGES.length).fill(0), stageIdx=0, goalFill=[], yumSinceVoice=99;
@@ -90,15 +101,20 @@ function applyHUD(){
   $('#back').style.left=(p+20)+'px';
   if($('#swap')) $('#swap').style.left=(p+20)+'px';
   if($('#mapbtn')){ $('#mapbtn').style.left=(p+114)+'px'; $('#mapbtn').style.top='14px'; }
+  if($('#ktray')) $('#ktray').style.left=Math.min(1010,SW-p-390)+'px';
   if(!layoutReady) return;
+  if($('#kitbtn')){ $('#kitbtn').style.left=(p+(screen==='map'?114:208))+'px'; }
   if($('#goal')){
-    if(screen==='setup'){ $('#goal').style.left='150px'; $('#goal').style.width='560px'; }
-    else { $('#goal').style.left='420px'; $('#goal').style.width='760px'; }
+    const gl=$('#goal');
+    if(screen==='setup'){ gl.classList.remove('compact'); gl.style.left='150px'; gl.style.width='560px'; gl.style.top='8px'; }
+    else if(screen==='feed'){ gl.classList.add('compact'); gl.style.left=(p+16)+'px'; gl.style.top='110px'; gl.style.width=Math.max(220,575-(p+16))+'px'; }
+    else { gl.classList.remove('compact'); gl.style.left='420px'; gl.style.width='760px'; gl.style.top='8px'; }
   }
   if(screen==='setup'||screen==='feed'){
     placeChars(screen,false);
     const pan=$('#panel');
     if(pan){ pan.style.left='800px'; pan.style.width='580px'; pan.style.top='30px'; pan.style.height='540px'; }
+  } else if(screen==='kbuild'){ placeChars('kitchen',false);
   } else if(screen==='pick'||screen==='start'||screen==='map'){
     if(screen==='pick') placeChars('pick',false);
     if(screen==='start') placeChars('start',false);
@@ -227,6 +243,7 @@ function placeChars(mode,snap){
     c.el.style.display='block';
     let cx=L.cx, sc=L.s, b=L.b;
     if(mode==='setup'){ const half=360*sc; cx=Math.max(L.cx, CAMX+half+28); cx=Math.min(cx, 720-half); }
+    if(mode==='kitchen'){ const half=300*sc; cx=Math.max(L.cx, CAMX+half+6); }
     c.tcx=cx;c.ts=sc;c.tb=b; if(snap){c.cx=cx;c.s=sc;c.b=b;}
   }
 }
@@ -261,6 +278,7 @@ function shape(kind,col,sz){
   return fxEl(`<div style="width:100%;height:100%;border-radius:50%;background:${col}"></div>`,sz,sz);
 }
 function floaters(x,y,kind,cols,n,spread=120,rise=170,dur=1100,sz=[26,46]){
+  if(typeof LOWFX!=='undefined'&&LOWFX) n=Math.ceil(n*.6);
   for(let i=0;i<n;i++){const s=R(sz[0],sz[1]), e=shape(kind,cols[i%cols.length],s), dx=R(-spread,spread), delay=i*60;
     run(e,[{transform:`translate3d(${x+R(-30,30)}px,${y}px,0) scale(.2) rotate(0)`,opacity:0},{transform:`translate3d(${x+dx*.5}px,${y-rise*.5}px,0) scale(1.1) rotate(${R(-20,20)}deg)`,opacity:1,offset:.3},{transform:`translate3d(${x+dx}px,${y-rise}px,0) scale(.8) rotate(${R(-40,40)}deg)`,opacity:0}],{duration:dur,delay,easing:'ease-out'});}
 }
@@ -273,6 +291,7 @@ function snow(x,y){ for(let i=0;i<10;i++){const s=R(14,26), e=fxEl(`<svg viewBox
 function ring(x,y,col='#fff'){const e=fxEl(`<div style="width:100%;height:100%;border-radius:50%;border:8px solid ${col}"></div>`,120,120);
   run(e,[{transform:`translate3d(${x-60}px,${y-60}px,0) scale(.2)`,opacity:.9},{transform:`translate3d(${x-60}px,${y-60}px,0) scale(1.8)`,opacity:0}],{duration:500,easing:'ease-out'});}
 function confetti(n=46){
+  if(typeof LOWFX!=='undefined'&&LOWFX) n=Math.ceil(n*.5);
   const cols=['#ffd93b','#ff7aa9','#6cc4ff','#7de27f','#ffa24a','#c490ff'];
   for(let i=0;i<n;i++){const s=R(30,64), x=R(0,1560), e=shape(i%4===0?'heart':'star',cols[i%cols.length],s);
     run(e,[{transform:`translate3d(${x}px,-80px,0) rotate(0)`,opacity:1},{transform:`translate3d(${x+R(-120,120)}px,${R(500,980)}px,0) rotate(${R(-360,360)}deg)`,opacity:1,offset:.85},{transform:`translate3d(${x+R(-140,140)}px,1000px,0) rotate(${R(-400,400)}deg)`,opacity:0}],{duration:R(2400,4200),delay:R(0,1800),easing:'cubic-bezier(.3,.5,.6,1)'});}
@@ -283,8 +302,8 @@ const items=[]; let uid=0;
 const plates=$('#plates'), foodsL=$('#foods');
 async function makeItem(id){
   const def=FOOD[id];
-  const imgs=await Promise.all([0,1,2].map(i=>getImg(`img/f/${id}${i?'_bite'+i:''}.webp`)));
-  const nw=imgs[0].naturalWidth,nh=imgs[0].naturalHeight, sc=FOODBOX/Math.max(nw,nh);
+  const imgs=await Promise.all([0,1,2].map(i=>getImg(def.srcs?def.srcs[i]:`img/f/${id}${i?'_bite'+i:''}.webp`)));
+  const nw=imgs[0].naturalWidth,nh=imgs[0].naturalHeight, sc=(def.box||FOODBOX)/Math.max(nw,nh);
   const w=nw*sc,h=nh*sc;
   const el=document.createElement('div'); el.className='food'; el.style.width=w+'px'; el.style.height=h+'px';
   const ims=imgs.map((im,i)=>{const n=new Image(); n.src=im.src; n.alt=''; if(i===0)n.classList.add('on'); el.appendChild(n); return n;});
@@ -389,18 +408,21 @@ async function feed(it,c){
     setFrame(c,'yummy'); S.yum(); c.happy=fav?0.8:0.55; squash(c,fav?1.8:1.2);
     const hearts=fav?10:6; floaters(mx,my-110,'heart',['#ff6f9d','#ffa0c0','#ff8fb5'],hearts,fav?160:110,fav?220:170,1200,[40,64]);
     if(fav) floaters(mx,my-160,'star',['#ffe45c','#fff'],6,120,180,1000,[24,40]);
+    sparkleMouth(mx,my);
+    if(it.def.silly&&last){ S.giggle(); c.shake=.6; floaters(mx,my-140,'star',['#c490ff','#6cc4ff','#ffe45c'],6,140,160,900,[22,36]); }
     const always=(emo==='sour'||emo==='sweet'||fav);
     speak(c.key, fav?'sweet':emo, always);
     await wait(fav?900:700); c.happy=0;
   }
   c.fed++;
+  if(last){ miniCheer(c,mx,my); }
   const cleared=last?noteEaten(it):false;
   if(c.fed>=STARS){ setFrame(c,'full'); S.burp(); speak(c.key,'full',true); c.shake=.8; squash(c,2); floaters(c.cx,c.b-380,'star',['#ffd93b','#fff'],8,160,170,1100); await wait(800); c.fed=0; }
   else setFrame(c,'base');
   c.tlean=0; c._opened=false; c.busy=false;
   if(last){ removeItem(it); } else { it.busy=false; }
   if(cleared){ await celebrateNow(); return; }
-  if(items.length===0 && screen==='feed'){ await wait(500); if(items.length===0&&screen==='feed') goSetup(); }
+  if(items.length===0 && screen==='feed'){ await wait(500); if(items.length===0&&screen==='feed'){ if(fromKitchen) goKitchen(); else goSetup(); } }
 }
 async function goHome(it){
   it.busy=true; const [hx,hy]=homeOf(it); const x0=it.x,y0=it.y,s0=it.s,r0=it.rot;
@@ -438,7 +460,7 @@ foodsL.addEventListener('pointerup',endDrag); foodsL.addEventListener('pointerca
 /* 캐릭터 누르면 까르르 */
 $('#chars').addEventListener('pointerdown',e=>{
   const el=e.target.closest('.ch'); if(!el) return; const c=Object.values(chars).find(c=>c.el===el);
-  if(!c||c.busy||c.lock) return; if(screen==='setup' || screen==='feed') giggle(c);
+  if(!c||c.busy||c.lock) return; if(screen==='setup' || screen==='feed' || screen==='kbuild') giggle(c);
   if(screen==='pick') selectChar(c.key);
 });
 async function giggle(c){
@@ -475,21 +497,21 @@ function goSetup(){
   $('#panel').classList.remove('hide'); show('#back',false); show('#go',false); refreshTiles();
   ['#starsL','#starsR'].forEach(s=>$(s).style.opacity=0);
   show('#cele',false); show('#pick',false); show('#map',false);
-  show('#swap',true); show('#mapbtn',true); $('#goal').classList.add('show');
+  show('#swap',true); show('#mapbtn',true); show('#kitbtn',true); $('#goal').classList.add('show'); hideKitchen(); fromKitchen=false;
   S.pop();
   Object.values(chars).forEach(c=>{if(!c.busy){setFrame(c,'base');c.tlean=0;c.full=false;}});
 }
 function goFeed(){
   if(!items.length) return; screen='feed'; placeChars('feed',false); applyHUD();
   $('#panel').classList.add('hide'); show('#go',false); show('#back',true);
-  show('#swap',true); show('#mapbtn',true); $('#goal').classList.add('show');
+  show('#swap',true); show('#mapbtn',true); show('#kitbtn',true); $('#goal').classList.add('show');
   S.tap();
 }
 async function celebrateNow(){
   screen='cele'; Object.values(chars).forEach(c=>{c.lock=true;}); 
   await wait(200);
   const c=activeChar(); if(c){setFrame(c,'yummy'); c.happy=1; squash(c,2);}
-  show('#cele',true); $('#goal').classList.remove('show'); S.cheer(); speak(chosen||'saeromi','yum',true); confetti(); 
+  show('#cele',true); $('#goal').classList.remove('show'); show('#kitbtn',false); show('#back',false); S.cheer(); speak(chosen||'saeromi','yum',true); confetti(); 
   $('#bigstar').animate([{transform:'scale(0) rotate(-180deg)'},{transform:'scale(1.25) rotate(12deg)'},{transform:'scale(1) rotate(0)'}],{duration:900,fill:'forwards',easing:'cubic-bezier(.3,1.4,.5,1)'});
   setTimeout(()=>{ $('#bigstar').animate([{transform:'scale(1) rotate(0)'},{transform:'scale(1.08) rotate(-4deg)'},{transform:'scale(1) rotate(0)'}],{duration:1200,iterations:Infinity}); },900);
   let n=0; const iv=setInterval(()=>{ if(screen!=='cele'){clearInterval(iv);return;} confetti(16); S.sparkle(); if(++n>3)clearInterval(iv); },1700);
@@ -503,8 +525,8 @@ async function replay(){
   goMap();
 }
 $('#replay').addEventListener('pointerup',replay);
-$('#go').addEventListener('pointerup',goFeed);
-$('#back').addEventListener('pointerup',()=>{ if(screen==='feed') goSetup(); });
+$('#go').addEventListener('pointerup',()=>{ if(screen==='kbuild') finishBuild(); else goFeed(); });
+$('#back').addEventListener('pointerup',()=>{ S.tap(); if(screen==='feed'){ if(fromKitchen){ while(items.length) removeItem(items[0]); goKitchen(); } else goSetup(); } else if(screen==='kbuild') goKitchen(); else if(screen==='kchoose') goMap(); });
 $('#play').addEventListener('pointerup',async()=>{ if(screen!=='start') return; tryFullscreen(); S.pop(); $('#start').animate([{opacity:1},{opacity:0}],{duration:350,fill:'forwards'}); await wait(150); startDecoStop(); goPick(); setTimeout(()=>{$('#start').style.display='none';},400); });
 
 
@@ -541,7 +563,7 @@ function speak(who,kind,force){
 /* ---------- 스테이지 / 목표 / 지도 ---------- */
 function goalSlots(st){
   const g=st.goal;
-  if(g.type==='any'||g.type==='color'||g.type==='kind'||g.type==='fav'||g.type==='react') return Array(g.n).fill(null);
+  if(g.type==='any'||g.type==='color'||g.type==='kind'||g.type==='fav'||g.type==='react'||g.type==='emo'||g.type==='custom') return Array(g.n).fill(null);
   if(g.type==='list') return g.ids.map(id=>id);
   return [null,null,null];
 }
@@ -554,12 +576,14 @@ function renderGoal(){
     const im=new Image();
     let src='img/f/star';
     let show=false;
-    if(goalFill[i]&&goalFill[i].id){ im.src=`img/f/${goalFill[i].id}.webp`; show=true; }
+    if(goalFill[i]&&goalFill[i].id){ const fd=FOOD[goalFill[i].id]; im.src=(fd&&fd.srcs)?fd.srcs[0]:`img/f/${goalFill[i].id}.webp`; show=true; }
     else if(id){ im.src=`img/f/${id}.webp`; show=true; }
     else if(st.goal.type==='color'){ im.src='img/f/strawberry.webp'; show=true; }
     else if(st.goal.type==='kind'){ im.src='img/f/carrot.webp'; show=true; }
     else if(st.goal.type==='fav'){ const ids=FAV[chosen]||FAV.saeromi; im.src=`img/f/${ids[i%ids.length]}.webp`; show=true; }
-    else if(st.goal.type==='react'){ im.src='img/f/'+(i%2?'ice_cream':'tteokbokki')+'.webp'; show=true; }
+    else if(st.goal.type==='react'){ im.src='img/f/'+(['tteokbokki','ice_cream','lemonade'][i%3])+'.webp'; show=true; }
+    else if(st.goal.type==='emo'){ im.src='img/f/'+(['donut','cupcake','cotton_candy','macaron'][i%4])+'.webp'; show=true; }
+    else if(st.goal.type==='custom'){ im.src='img/b/base_'+(['parfait','pizza','cake'][i%3])+'.webp'; show=true; }
     if(show) d.appendChild(im);
     const chk=document.createElement('div'); chk.className='chk'; chk.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14"><path d="M5 12l5 5 9-10" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     d.appendChild(chk);
@@ -573,6 +597,8 @@ function matchesGoal(it,slotId,g){
   if(g.type==='kind') return it.def.kind===g.kind;
   if(g.type==='fav') return (FAV[chosen]||[]).includes(it.id);
   if(g.type==='react') return (g.ids||[]).includes(it.id);
+  if(g.type==='emo') return (it.def.emo===g.emo);
+  if(g.type==='custom') return !!it.def.custom;
   return false;
 }
 function noteEaten(it){
@@ -597,8 +623,8 @@ function noteEaten(it){
 function goPick(){
   screen='pick';
   $('#panel').classList.add('hide'); show('#back',false); show('#go',false); show('#cele',false); show('#map',false);
-  show('#swap',false); show('#mapbtn',false); $('#goal').classList.remove('show');
-  show('#pick',true);
+  show('#swap',false); show('#mapbtn',false); show('#kitbtn',false); $('#goal').classList.remove('show'); hideKitchen();
+  show('#pick',true); $('#pickbg').classList.add('show');
   placeChars('pick',true); applyHUD();
   Object.values(chars).forEach(c=>{c.el.style.display='block'; setFrame(c,'base'); c.tlean=0; c.lock=false; c.busy=false;});
 }
@@ -610,7 +636,7 @@ async function selectChar(key){
   floaters(c.cx,c.b-420,'heart',['#ff6f9d','#ffb0c8'],6,90,120,900);
   await wait(950);
   c.happy=0; setFrame(c,'base'); picking=false;
-  show('#pick',false);
+  show('#pick',false); $('#pickbg').classList.remove('show');
   updateSwapFace();
   goMap();
 }
@@ -620,7 +646,8 @@ function updateSwapFace(){
   btn.innerHTML=''; const im=new Image(); im.src=`img/c/${other}_base.webp`; im.alt=''; btn.appendChild(im);
 }
 
-const MAPPOS=[[260,700],[460,520],[700,700],[900,500],[1120,680],[1320,500],[1180,300],[860,260]];
+const MAPPOS=[[300,720],[480,560],[680,720],[860,540],[1050,720],[1230,560],[1310,350],[1110,250],[880,330],[650,250]];
+const KITPOS=[400,330];
 function buildMap(){
   const svg=$('#map-path'), nodes=$('#map-nodes'); if(!svg||!nodes) return;
   let d=''; MAPPOS.forEach((p,i)=>{d+=(i?' L':'M')+p[0]+' '+p[1];});
@@ -649,11 +676,15 @@ function buildMap(){
     if(i<=unlockedStage) el.addEventListener('pointerup',()=>enterStage(i));
     nodes.appendChild(el);
   });
+  const k=document.createElement('div'); k.className='mnode kit'; k.style.left=KITPOS[0]+'px'; k.style.top=KITPOS[1]+'px';
+  ['parfait','pizza','cake'].forEach((b,j)=>{const im=new Image(); im.src=`img/b/base_${b}.webp`; im.className='kitim k'+j; k.appendChild(im);});
+  k.addEventListener('pointerup',()=>{ if(screen==='map') goKitchen(); });
+  nodes.appendChild(k);
 }
 function goMap(){
   screen='map';
   $('#panel').classList.add('hide'); show('#back',false); show('#go',false); show('#cele',false); show('#pick',false);
-  show('#swap',true); show('#mapbtn',false); $('#goal').classList.remove('show');
+  show('#swap',true); show('#mapbtn',false); show('#kitbtn',false); $('#goal').classList.remove('show'); hideKitchen(); fromKitchen=false; $('#pickbg').classList.remove('show');
   show('#map',true);
   for(const k of ['saeromi','daumi']){ if(chars[k]) chars[k].el.style.display='none'; }
   buildMap(); updateSwapFace(); applyHUD(); S.pop();
@@ -675,6 +706,208 @@ $('#swap').addEventListener('pointerup',()=>{ if(screen==='cele') return; S.tap(
 $('#mapbtn').addEventListener('pointerup',()=>{ if(screen==='cele') return; S.tap(); while(items.length) removeItem(items[0]); goMap(); });
 $('#chars').style.pointerEvents='auto';
 
+
+
+/* ---------- 만족 효과 보강 ---------- */
+const LOWFX=((navigator.hardwareConcurrency||8)<=4)||((navigator.deviceMemory||8)<=3);
+function sparkleMouth(x,y){
+  const n=LOWFX?4:7;
+  for(let i=0;i<n;i++){const s=R(18,34), a=R(0,Math.PI*2), d=R(70,130);
+    const e=fxEl(`<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="${['#fff7b0','#ffffff','#ffd6ec'][i%3]}" stroke="#ffd24a" stroke-width=".8"/></svg>`,s,s);
+    const px=x+Math.cos(a)*d-s/2, py=y+Math.sin(a)*d*.7-s/2-20;
+    run(e,[{transform:`translate3d(${px}px,${py}px,0) scale(0) rotate(0)`,opacity:0},{transform:`translate3d(${px}px,${py}px,0) scale(1.2) rotate(45deg)`,opacity:1,offset:.4},{transform:`translate3d(${px}px,${py-24}px,0) scale(0) rotate(90deg)`,opacity:0}],{duration:R(650,900),delay:i*70,easing:'ease-out'});}
+}
+function miniCheer(c,mx,my){
+  S.sparkle(); ring(mx,my,'#ffd24a'); floaters(mx,my-60,'star',['#ffd93b','#fff','#7de27f'],LOWFX?4:7,150,190,950,[22,38]);
+  c.happy=Math.max(c.happy,.9); setTimeout(()=>{ if(c.happy>.85) c.happy=0; },650);
+}
+function hideKitchen(){ const k=$('#kitchen'); if(k){ k.classList.remove('show'); $('#kchoose').classList.remove('show'); $('#kbuild').classList.remove('show'); } }
+
+/* ---------- 만들기 부엌 (커스텀 음식) : 베이스 고르고 토핑 쌓아서 먹이기. 글자·실패 없음 ---------- */
+const TOP_SRC=id=>id.startsWith('f:')?`img/f/${id.slice(2)}.webp`:`img/b/t_${id}.webp`;
+const BUILDERS=[
+  {id:'parfait',mode:'stack',sx:.5,sy:.16,step:24,jit:48,cap:7,emo:'sweet',snd:'melt',plate:false,size:96,
+   tops:['scoop','choco','f:strawberry','banana','syrup','sprinkles','f:cherry','cream','wafer'],silly:['f:french_fries','f:broccoli']},
+  {id:'sandwich',mode:'stack',sx:.5,sy:.46,step:18,jit:40,cap:9,emo:'yum',snd:'soft',plate:true,size:150,
+   tops:['lettuce','tomato','cheese','ham','egg','cucumber','bread'],silly:['f:strawberry','gummy']},
+  {id:'taco',mode:'spread',cx:.52,cy:.36,rx:.26,ry:.13,emo:'yum',snd:'crisp',plate:true,size:98,
+   tops:['meat','cheese_shred','lettuce','tomato','avocado','corn'],silly:['gummy','f:banana','scoop']},
+  {id:'cake',mode:'spread',cx:.5,cy:.24,rx:.36,ry:.15,emo:'sweet',snd:'soft',plate:true,size:96,
+   tops:['cream','f:strawberry','candle','choco','blueberry','f:cherry','f:macaron','sprinkles'],silly:['f:broccoli']},
+  {id:'pizza',mode:'spread',cx:.5,cy:.5,rx:.34,ry:.32,emo:'yum',snd:'chewy',plate:false,size:92,
+   tops:['mozza','pepperoni','mushroom','olive','pepper','pineapple','corn'],silly:['gummy','f:strawberry']},
+  {id:'salad',mode:'spread',cx:.5,cy:.36,rx:.32,ry:.18,emo:'yum',snd:'crunch',plate:false,size:92,
+   tops:['cherry_tomato','cucumber','corn','boiled_egg','f:carrot','f:broccoli','avocado'],silly:['candle','f:donut']}
+];
+const BMAP=Object.fromEntries(BUILDERS.map(b=>[b.id,b]));
+const KB={w:400,cx:780,bottom:800};
+let kcur=null, ktops=[], kbaseBox=null, customN=0, fromKitchen=false, kbusy=false;
+function kitchenEl(){return $('#kitchen');}
+function buildKChoose(){
+  const box=$('#kchoose'); box.innerHTML='';
+  BUILDERS.forEach((b,i)=>{
+    const t=document.createElement('div'); t.className='ktile'; t.style.left=(400+(i%3)*290)+'px'; t.style.top=(150+Math.floor(i/3)*300)+'px';
+    t.style.animationDelay=(i*0.18)+'s';
+    const im=new Image(); im.src=`img/b/base_${b.id}.webp`; im.alt=''; t.appendChild(im);
+    // 토핑 몇 개 살짝 보여주기
+    b.tops.slice(0,3).forEach((tp,k)=>{const s=new Image(); s.src=TOP_SRC(tp); s.className='kmini'; s.style.left=(18+k*70)+'px'; t.appendChild(s);});
+    t.addEventListener('pointerup',()=>{ if(screen==='kchoose') startBuild(b.id); });
+    box.appendChild(t);
+  });
+}
+function goKitchen(){
+  screen='kchoose'; fromKitchen=false; kcur=null;
+  while(items.length) removeItem(items[0]);
+  $('#panel').classList.add('hide'); show('#go',false); show('#cele',false); show('#pick',false); show('#map',false);
+  show('#swap',false); show('#mapbtn',true); show('#kitbtn',false); show('#back',true); $('#goal').classList.remove('show');
+  for(const k of ['saeromi','daumi']) if(chars[k]) chars[k].el.style.display='none';
+  kitchenEl().classList.add('show'); $('#kchoose').classList.add('show'); $('#kbuild').classList.remove('show');
+  buildKChoose(); applyHUD(); S.pop();
+}
+async function startBuild(id){
+  const b=BMAP[id]; kcur=b; ktops=[]; screen='kbuild';
+  $('#kchoose').classList.remove('show'); $('#kbuild').classList.add('show'); show('#go',false);
+  const lay=$('#klayer'); lay.innerHTML='';
+  const im=await getImg(`img/b/base_${id}.webp`);
+  const sc=KB.w/Math.max(im.naturalWidth,im.naturalHeight); const w=im.naturalWidth*sc,h=im.naturalHeight*sc;
+  kbaseBox={x:KB.cx-w/2,y:KB.bottom-h,w,h};
+  if(b.plate){ const pl=new Image(); pl.src='img/f/plate.webp'; pl.className='kplate'; const pw=Math.max(w,h)*1.25, ph=pw*514/652;
+    pl.style.cssText=`left:${KB.cx-pw/2}px;top:${KB.bottom-ph*.62}px;width:${pw}px;height:${ph}px`; lay.appendChild(pl); }
+  const be=new Image(); be.src=im.src; be.className='kbase'; be.style.cssText=`left:${kbaseBox.x}px;top:${kbaseBox.y}px;width:${w}px;height:${h}px`;
+  lay.appendChild(be);
+  be.animate([{transform:'scale(.3)',opacity:0},{transform:'scale(1.12)',opacity:1,offset:.6},{transform:'scale(1)'}],{duration:520,easing:'cubic-bezier(.3,1.5,.5,1)'});
+  S.plop();
+  // 토핑 트레이
+  const g=$('#kgrid'); g.innerHTML='';
+  [...b.tops,...b.silly].forEach(tp=>{
+    const t=document.createElement('div'); t.className='ktop'+(b.silly.includes(tp)?' silly':''); t.dataset.tp=tp;
+    const ti=new Image(); ti.src=TOP_SRC(tp); ti.alt=''; t.appendChild(ti); g.appendChild(t);
+  });
+  const c=activeChar(); if(c){ c.el.style.display='block'; placeChars('kitchen',true); setFrame(c,'yummy'); c.happy=.6; squash(c,1.4); setTimeout(()=>{c.happy=0; if(screen==='kbuild')setFrame(c,'base');},700); }
+  applyHUD();
+}
+function nextSpot(b,n){
+  const B=kbaseBox;
+  if(b.mode==='stack'){
+    const cap=b.cap||7, lv=Math.min(n,cap);
+    let y=B.y+B.h*b.sy - lv*b.step + R(-4,4), x=B.x+B.w*b.sx + R(-b.jit,b.jit)*(n<2?.5:1);
+    if(n>=cap){ y=B.y+B.h*b.sy - R(.25,1)*cap*b.step; x=B.x+B.w*b.sx + R(-b.jit*1.6,b.jit*1.6); }
+    return [x,y];
+  }
+  const k=n%14, r=Math.sqrt((k+.6)/14), a=k*2.39996+(n>=14?1.1:0);
+  return [B.x+B.w*(b.cx+b.rx*r*Math.cos(a))+R(-8,8), B.y+B.h*(b.cy+b.ry*r*Math.sin(a))+R(-6,6)];
+}
+function clampSpot(b,x,y,n){
+  const B=kbaseBox;
+  if(b.mode==='stack'){ const [sx,sy]=nextSpot(b,n); return [Math.max(B.x+B.w*.2,Math.min(B.x+B.w*.8,x)), sy]; }
+  const cx=B.x+B.w*b.cx, cy=B.y+B.h*b.cy, rx=B.w*b.rx, ry=B.h*b.ry;
+  let dx=(x-cx)/rx, dy=(y-cy)/ry; const d=Math.hypot(dx,dy); if(d>1){dx/=d;dy/=d;}
+  return [cx+dx*rx, cy+dy*ry];
+}
+async function addTopping(tp,from,dropAt){
+  const b=kcur; if(!b||screen!=='kbuild') return;
+  if(ktops.length>=18){ S.shake(); const be=$('#klayer .kbase'); if(be) be.animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(0)'}],{duration:300}); return; }
+  const im=await getImg(TOP_SRC(tp));
+  let size=b.size*(tp.startsWith('f:')?1.05:1); if(tp==='bread') size=kbaseBox.w*.8; if(tp==='candle') size*=1.15;
+  const sc=size/Math.max(im.naturalWidth,im.naturalHeight); const w=im.naturalWidth*sc,h=im.naturalHeight*sc;
+  const n=ktops.length;
+  let [x,y]=dropAt?clampSpot(b,dropAt[0],dropAt[1],n):nextSpot(b,n);
+  if(tp==='bread'){ x=kbaseBox.x+kbaseBox.w/2; y-=34; }
+  const rot=tp==='candle'||tp==='bread'?R(-4,4):R(-25,25);
+  const el=new Image(); el.src=im.src; el.className='ktopping'; el.style.width=w+'px'; el.style.height=h+'px';
+  $('#klayer').appendChild(el);
+  const t={tp,x,y,w,h,rot,el,silly:b.silly.includes(tp)}; ktops.push(t);
+  const [fx,fy]=from||[x,y-260];
+  S.whoosh();
+  await anim(360,(e)=>{const xx=fx+(x-fx)*e, yy=fy+(y-fy)*e-Math.sin(e*Math.PI)*120;
+    el.style.transform=`translate3d(${xx-w/2}px,${yy-h/2}px,0) rotate(${rot*e}deg) scale(${.7+.3*e})`;},ease.inOut);
+  S.pop(); S.plop();
+  await anim(420,(e)=>{const q=Math.sin(e*Math.PI*2.2)*(1-e)*.28; el.style.transform=`translate3d(${x-w/2}px,${y-h/2}px,0) rotate(${rot}deg) scale(${1+q},${1-q})`;},t=>t);
+  floaters(x,y-h/3,'star',['#ffe45c','#fff','#ff9ec4'],4,60,70,620,[14,26]);
+  const be=$('#klayer .kbase'); if(be) be.animate([{transform:'scale(1,1)'},{transform:'scale(1.03,.96)'},{transform:'scale(1,1)'}],{duration:260});
+  const c=activeChar();
+  if(c&&!c.busy){
+    if(t.silly){ setFrame(c,'yummy'); S.giggle(); c.shake=.5; squash(c,1.8); floaters(c.cx,c.b-430,'heart',['#ffb0c8','#ffe45c'],3,70,90,700); setTimeout(()=>{if(screen==='kbuild')setFrame(c,'base');},650); }
+    else if(Math.random()<.45){ setFrame(c,'open'); c.happy=.4; setTimeout(()=>{c.happy=0; if(screen==='kbuild')setFrame(c,'base');},420); }
+  }
+  show('#go',true);
+}
+// 트레이: 톡 누르면 쌓이고, 끌어서 원하는 자리에 놓아도 돼요
+let kdrag=null;
+$('#ktray').addEventListener('pointerdown',e=>{
+  const t=e.target.closest('.ktop'); if(!t||screen!=='kbuild') return; e.preventDefault();
+  try{$('#ktray').setPointerCapture(e.pointerId);}catch(err){}
+  const [px,py]=toStage(e.clientX,e.clientY); kdrag={t,pid:e.pointerId,sx:px,sy:py,moved:false,ghost:null};
+  t.animate([{transform:'scale(1)'},{transform:'scale(.88)'},{transform:'scale(1)'}],{duration:220});
+});
+$('#ktray').addEventListener('pointermove',e=>{
+  if(!kdrag||e.pointerId!==kdrag.pid) return; const [px,py]=toStage(e.clientX,e.clientY);
+  if(!kdrag.moved&&Math.hypot(px-kdrag.sx,py-kdrag.sy)>12){ kdrag.moved=true; S.tap();
+    const g=new Image(); g.src=TOP_SRC(kdrag.t.dataset.tp); g.className='kghost'; $('#kitchen').appendChild(g); kdrag.ghost=g; }
+  if(kdrag.ghost) kdrag.ghost.style.transform=`translate3d(${px-55}px,${py-55}px,0) scale(1.1)`;
+  kdrag.px=px; kdrag.py=py;
+});
+function kEnd(e){
+  if(!kdrag||e.pointerId!==kdrag.pid) return; const d=kdrag; kdrag=null;
+  if(d.ghost) d.ghost.remove();
+  const tp=d.t.dataset.tp;
+  if(!d.moved){ const r=d.t.getBoundingClientRect(); addTopping(tp,toStage(r.left+r.width/2,r.top+r.height/2)); return; }
+  const B=kbaseBox, inBase=B&&d.px>B.x-60&&d.px<B.x+B.w+60&&d.py>B.y-260&&d.py<B.y+B.h+40;
+  addTopping(tp,[d.px,d.py],inBase?[d.px,d.py]:null);
+}
+$('#ktray').addEventListener('pointerup',kEnd); $('#ktray').addEventListener('pointercancel',kEnd);
+
+/* 완성! 그림을 한 장으로 합쳐서 한 입씩 먹을 수 있게 */
+function biteCanvas(src,bites){
+  const c=document.createElement('canvas'); c.width=src.width; c.height=src.height; const x=c.getContext('2d'); x.drawImage(src,0,0);
+  const d=x.getImageData(0,0,c.width,c.height).data; let sx=0,sy=0,n=0;
+  for(let yy=0;yy<c.height;yy+=4)for(let xx=0;xx<c.width;xx+=4){ if(d[(yy*c.width+xx)*4+3]>128){sx+=xx;sy+=yy;n++;} }
+  const cx=n?sx/n:c.width/2, cy=n?sy/n:c.height/2, S0=1.25*Math.sqrt(n*16);
+  x.globalCompositeOperation='destination-out';
+  for(const [deg,rf] of bites){
+    const a=deg*Math.PI/180; let t=0;
+    for(let k=0;k<Math.max(c.width,c.height);k++){const px=Math.round(cx+Math.cos(a)*k), py=Math.round(cy+Math.sin(a)*k);
+      if(px<0||py<0||px>=c.width||py>=c.height) break; if(d[(py*c.width+px)*4+3]>128) t=k;}
+    const px=cx+Math.cos(a)*t*.93, py=cy+Math.sin(a)*t*.93, r=rf*S0, tx=-Math.sin(a), ty=Math.cos(a);
+    for(const [off,rr] of [[0,1],[-.95,.72],[.95,.72],[-1.7,.5],[1.7,.5]]){ x.beginPath(); x.arc(px+tx*off*r,py+ty*off*r,r*rr,0,Math.PI*2); x.fill(); }
+  }
+  return c;
+}
+async function finishBuild(){
+  if(screen!=='kbuild'||!ktops.length||kbusy) return; kbusy=true; S.tap(); show('#go',false);
+  const b=kcur, B=kbaseBox;
+  let x0=B.x,y0=B.y,x1=B.x+B.w,y1=B.y+B.h;
+  ktops.forEach(t=>{x0=Math.min(x0,t.x-t.w*.75);y0=Math.min(y0,t.y-t.h*.75);x1=Math.max(x1,t.x+t.w*.75);y1=Math.max(y1,t.y+t.h*.75);});
+  const pad=6, W=Math.ceil(x1-x0+pad*2), H=Math.ceil(y1-y0+pad*2);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const bimg=await getImg(`img/b/base_${b.id}.webp`); g.drawImage(bimg,B.x-x0+pad,B.y-y0+pad,B.w,B.h);
+  for(const t of ktops){ const im=await getImg(TOP_SRC(t.tp)); g.save(); g.translate(t.x-x0+pad,t.y-y0+pad); g.rotate(t.rot*Math.PI/180); g.drawImage(im,-t.w/2,-t.h/2,t.w,t.h); g.restore(); }
+  // 빈 여백 잘라내기
+  const dd=g.getImageData(0,0,W,H).data; let a0=W,b0=H,a1=0,b1=0;
+  for(let yy=0;yy<H;yy+=2)for(let xx=0;xx<W;xx+=2){ if(dd[(yy*W+xx)*4+3]>10){a0=Math.min(a0,xx);b0=Math.min(b0,yy);a1=Math.max(a1,xx);b1=Math.max(b1,yy);} }
+  const cw=Math.max(8,a1-a0+4), ch=Math.max(8,b1-b0+4); const out=document.createElement('canvas'); out.width=cw; out.height=ch; out.getContext('2d').drawImage(cv,a0-2,b0-2,cw,ch,0,0,cw,ch);
+  const f1=biteCanvas(out,[[-38,.15]]), f2=biteCanvas(f1,[[-142,.18]]);
+  const srcs=[out,f1,f2].map(c=>c.toDataURL('image/png'));
+  const id='custom_'+(++customN);
+  const def={id,kind:'커스텀',snd:b.snd,plate:b.plate,emo:b.emo,custom:true,builder:b.id,srcs,silly:ktops.some(t=>t.silly),box:270};
+  FOOD[id]=def;
+  // 반짝! 완성 효과
+  S.cheer(); confetti(18); floaters(KB.cx,B.y,'star',['#ffd93b','#fff','#ff9ec4'],10,200,200,1000,[26,44]);
+  const c=activeChar(); if(c){ setFrame(c,'yummy'); c.happy=1; squash(c,2); }
+  await wait(900);
+  $('#klayer').innerHTML=''; ktops=[]; kitchenEl().classList.remove('show'); $('#kbuild').classList.remove('show');
+  if(c) c.happy=0;
+  while(items.length) removeItem(items[0]);
+  const it=await makeItem(id); it.slot=5; items.push(it);
+  const [hx,hy]=homeOf(it); put(it,KB.cx,B.y+B.h/2,.9,0,1); if(it.pl) putPlate(it,0);
+  fromKitchen=true; screen='feed'; placeChars('feed',false); applyHUD();
+  $('#panel').classList.add('hide'); show('#back',true); show('#swap',true); show('#mapbtn',true); show('#kitbtn',true); $('#goal').classList.add('show');
+  await anim(520,(e)=>put(it,KB.cx+(hx-KB.cx)*e,(B.y+B.h/2)+(hy-B.y-B.h/2)*e-Math.sin(e*Math.PI)*90,.9+.1*e,0),ease.inOut);
+  S.plop(); if(it.pl) putPlate(it,1); floaters(hx,hy-it.h/2,'star',['#ffe45c','#fff'],5,80,80,600,[16,28]);
+  if(c) setFrame(c,'base');
+  kbusy=false;
+}
+$('#kitbtn').addEventListener('pointerup',()=>{ if(screen==='cele'||screen==='pick'||screen==='start') return; S.tap(); goKitchen(); });
 
 /* 시작 화면 장식 (식탁 위에서 통통 튀는 음식) */
 let decoOn=true; const decos=[];
@@ -700,8 +933,9 @@ async function boot(){
   await Promise.all([getImg('img/bg/bg.webp'),getImg('img/bg/table_front.webp'),...['saeromi','daumi'].flatMap(k=>FRAMES.map(f=>getImg(`img/c/${k}_${f}.webp`))),getImg('img/f/plate.webp')]);
   makeChar('saeromi'); makeChar('daumi'); layoutReady=true; loadSave(); placeChars('start',true); applyHUD();
   preloadVoices();
+  { const ki=$('#kitbtn img'); if(ki) ki.src='img/b/base_parfait.webp'; }
   await buildPanel(); await startDeco();
-  $('#panel').classList.add('hide'); show('#swap',false); show('#mapbtn',false);
+  $('#panel').classList.add('hide'); show('#swap',false); show('#mapbtn',false); show('#kitbtn',false);
   stage.style.visibility='visible';
   requestAnimationFrame(tick); requestAnimationFrame(decoTick);
   const l=$('#load'); l.style.opacity=0; setTimeout(()=>l.remove(),500);
@@ -712,12 +946,12 @@ async function boot(){
   if('serviceWorker' in navigator && location.protocol.startsWith('http')){
     navigator.serviceWorker.register('sw.js').catch(()=>{});
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
-      if(sessionStorage.getItem('swv')==='v4') return;
-      sessionStorage.setItem('swv','v4'); location.reload();
+      if(sessionStorage.getItem('swv')==='v5') return;
+      sessionStorage.setItem('swv','v5'); location.reload();
     });
   }
   fit();
 }
-window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,goPick,goMap,enterStage,selectChar,get screen(){return screen;},set screen(v){screen=v;},get chosen(){return chosen;},set chosen(v){chosen=v;},get stageIdx(){return stageIdx;},STAGES,makeSfx,get AC(){return AC;},mouth,K:()=>K,toStage,get CAMX(){return CAMX;},SW,SH,fit,speak};
+window.__g={items,chars,FOODS,addFood,feed,goSetup,goFeed,celebrateNow,replay,goPick,goMap,enterStage,selectChar,get screen(){return screen;},set screen(v){screen=v;},get chosen(){return chosen;},set chosen(v){chosen=v;},get stageIdx(){return stageIdx;},STAGES,makeSfx,get AC(){return AC;},mouth,K:()=>K,toStage,get CAMX(){return CAMX;},SW,SH,fit,speak,goKitchen,startBuild,addTopping,finishBuild,get ktops(){return ktops;},FOOD,BUILDERS};
 boot();
 })();
